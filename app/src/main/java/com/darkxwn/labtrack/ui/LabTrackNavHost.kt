@@ -499,6 +499,7 @@ fun LabTrackAppScreen(
                                     classScheduleEnabled = settings.classScheduleEnabled,
                                     classPairTimes = settings.classPairTimes,
                                     onEditClick = { navController.navigate(EditorRoute.create(disciplineId)) },
+                                    onUpdateDisciplineMeta = { updated -> viewModel.saveDiscipline(updated, null) },
                                     onWorkStatusChange = { workId, status -> viewModel.setWorkStatus(workId, status) },
                                     onSaveWork = { work -> viewModel.saveWorkItem(work) },
                                     onAddWorkBatch = { type, prefix, count ->
@@ -519,8 +520,10 @@ fun LabTrackAppScreen(
                                 arguments = listOf(navArgument(EditorRoute.ARG_ID) { type = NavType.LongType })
                             ) { entry ->
                                 val disciplineId = entry.arguments?.getLong(EditorRoute.ARG_ID) ?: -1L
+                                val liveItem = uiState.disciplines.firstOrNull { it.discipline.id == disciplineId }
                                 DisciplineEditScreen(
                                     disciplineId = disciplineId,
+                                    liveItem = liveItem,
                                     language = settings.language,
                                     liquidGlassLevel = settings.liquidGlassLevel,
                                     classScheduleEnabled = settings.classScheduleEnabled,
@@ -531,6 +534,11 @@ fun LabTrackAppScreen(
                                             navController.popBackStack()
                                         }
                                     },
+                                    onAddWorkBatch = { type, prefix, count ->
+                                        viewModel.addWorkBatch(disciplineId, type, prefix, count)
+                                    },
+                                    onSaveWork = { work -> viewModel.saveWorkItem(work) },
+                                    onDeleteWork = { workId -> viewModel.deleteWorkItem(workId) },
                                     onDelete = { id ->
                                         viewModel.deleteDiscipline(id) {
                                             val popped = navController.popBackStack(DetailRoute.PATTERN, inclusive = true)

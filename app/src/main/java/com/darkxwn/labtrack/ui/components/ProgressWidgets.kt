@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,22 +78,26 @@ fun OverallProgressWidgetCard(
     )
 
     val cardShape = RoundedCornerShape(22.dp)
+    val showBottomTab = displayMode == ProgressDefenseDisplayMode.BOTTOM_CHIP
 
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = cardShape,
+    // Outer container holds the protruding amber bottom strip with rounded bottom corners,
+    // while the upper widget keeps all 4 corners cleanly rounded.
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
+            .background(if (showBottomTab) readyColors.second else Color.Transparent)
             .animateContentSize()
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = cardShape,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -115,33 +117,79 @@ fun OverallProgressWidgetCard(
                             } else {
                                 stringResource(R.string.home_progress_disciplines_count, disciplineCount)
                             },
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
-                    ProgressStatFractionRow(
-                        dotColor = submittedArcColor,
-                        label = stringResource(R.string.status_submitted),
-                        value = stats.submitted,
-                        total = stats.total
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.status_submitted),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(
+                                    SpanStyle(
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                ) {
+                                    append(stats.submitted.toString())
+                                }
+                                withStyle(
+                                    SpanStyle(
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                                    )
+                                ) {
+                                    append(" / ${stats.total}")
+                                }
+                            }
+                        )
+                    }
 
                     if (displayMode == ProgressDefenseDisplayMode.RING_SEGMENT) {
-                        ProgressStatSimpleRow(
-                            dotColor = readyArcColor,
-                            label = stringResource(R.string.status_ready_to_defend),
-                            count = stats.readyToDefend
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stringResource(R.string.status_ready_to_defend),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stats.readyToDefend.toString(),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
 
                 Box(
-                    modifier = Modifier.size(118.dp),
+                    modifier = Modifier.size(102.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Canvas(modifier = Modifier.size(118.dp)) {
-                        val strokePx = 13.dp.toPx()
+                    Canvas(modifier = Modifier.size(102.dp)) {
+                        val strokePx = 11.dp.toPx()
                         val inset = strokePx / 2f
                         val arcSize = Size(size.width - strokePx, size.height - strokePx)
                         val topLeft = Offset(inset, inset)
@@ -161,7 +209,7 @@ fun OverallProgressWidgetCard(
                                 useCenter = false,
                                 topLeft = topLeft,
                                 size = arcSize,
-                                style = Stroke(width = strokePx, cap = StrokeCap.Butt)
+                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
                             )
                         } else if (segments.size == 1) {
                             drawArc(
@@ -171,14 +219,15 @@ fun OverallProgressWidgetCard(
                                 useCenter = false,
                                 topLeft = topLeft,
                                 size = arcSize,
-                                style = Stroke(width = strokePx, cap = StrokeCap.Butt)
+                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
                             )
                         } else {
-                            val gapDeg = 6f
+                            // Leave extra angular gap so Round caps never collide with adjacent segments
+                            val gapDeg = 18f
                             var startAngle = -90f
                             segments.forEach { (frac, color) ->
                                 val rawSweep = frac * 360f
-                                val sweep = (rawSweep - gapDeg).coerceAtLeast(1.5f)
+                                val sweep = (rawSweep - gapDeg).coerceAtLeast(1f)
                                 drawArc(
                                     color = color,
                                     startAngle = startAngle + gapDeg / 2f,
@@ -186,7 +235,7 @@ fun OverallProgressWidgetCard(
                                     useCenter = false,
                                     topLeft = topLeft,
                                     size = arcSize,
-                                    style = Stroke(width = strokePx, cap = StrokeCap.Butt)
+                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
                                 )
                                 startAngle += rawSweep
                             }
@@ -195,135 +244,36 @@ fun OverallProgressWidgetCard(
 
                     Text(
                         text = "${stats.submittedPercent}%",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
+        }
 
-            if (displayMode == ProgressDefenseDisplayMode.BOTTOM_CHIP) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(readyColors.second)
-                        .padding(horizontal = 16.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(readyColors.first)
-                        )
-                        Text(
-                            text = stringResource(R.string.home_progress_ready_chip_label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = readyColors.third
-                        )
-                    }
-                    Text(
-                        text = stats.readyToDefend.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = readyColors.third
-                    )
-                }
+        if (showBottomTab) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.home_progress_ready_chip_label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = readyColors.third
+                )
+                Text(
+                    text = stats.readyToDefend.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = readyColors.third
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun ProgressStatFractionRow(
-    dotColor: Color,
-    label: String,
-    value: Int,
-    total: Int
-) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(dotColor)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)) {
-                    append(value.toString())
-                }
-                withStyle(SpanStyle(fontWeight = FontWeight.Normal, color = muted)) {
-                    append(" / $total")
-                }
-            },
-            style = MaterialTheme.typography.titleSmall
-        )
-    }
-}
-
-@Composable
-private fun ProgressStatSimpleRow(
-    dotColor: Color,
-    label: String,
-    count: Int
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(dotColor)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }
 
@@ -353,7 +303,6 @@ fun DisciplineLinearProgressBar(
 
         if (mode == DisciplineProgressBarMode.PER_WORK) {
             if (works.isNotEmpty()) {
-                // Keep exact work order so changing a work's status never shifts segment positions!
                 val ordered = works.sortedWith(compareBy<WorkItem>({ it.orderIndex }, { it.id }))
                 val count = ordered.size.coerceAtMost(30)
                 val gapPx = if (count <= 1) 0f else if (count <= 12) 4.dp.toPx() else 2.5.dp.toPx()

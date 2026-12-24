@@ -19,6 +19,7 @@
     <string name="action_open_settings">Настройки</string>
     <string name="action_add_discipline">Добавить дисциплину</string>
     <string name="action_add_work">Добавить работу</string>
+    <string name="action_add_work_typed">Добавить: %1$s</string>
     <string name="action_add_schedule_slot">Добавить день пары</string>
 
     <!-- Statuses & Work Types -->
@@ -68,6 +69,8 @@
     <!-- Detail Screen -->
     <string name="detail_discipline_not_found">Дисциплина не найдена</string>
     <string name="detail_schedule_section">Расписание</string>
+    <string name="detail_teacher_section">Преподаватель</string>
+    <string name="detail_note_section">Заметка</string>
     <string name="detail_works_section">Работы</string>
     <string name="detail_works_empty">Работы пока не добавлены. Нажмите «Добавить работу» выше.</string>
     <string name="dialog_delete_discipline_title">Удалить дисциплину?</string>
@@ -87,14 +90,14 @@
     <string name="editor_discipline_title_edit">Редактировать</string>
     <string name="field_discipline_name_label">Название дисциплины</string>
     <string name="field_discipline_name_placeholder">Например: Базы данных, Алгоритмы</string>
-    <string name="field_teacher_label">Преподаватель (необязательно)</string>
+    <string name="field_teacher_label">Преподаватель</string>
     <string name="error_discipline_name_required">Введите название дисциплины</string>
     <string name="editor_section_color">Цвет</string>
     <string name="editor_section_schedule">Расписание</string>
     <string name="editor_section_initial_works">Начальный список работ</string>
     <string name="editor_has_coursework_label">Курсовая</string>
     <string name="editor_has_coursework_hint">Одна опциональная курсовая на семестр</string>
-    <string name="editor_pair_optional_label">Номер пары (необязательно)</string>
+    <string name="editor_pair_label">Номер пары</string>
     <string name="editor_pair_none">Без пары</string>
     <string name="action_add_teacher">Преподаватель</string>
     <string name="action_add_note">Заметка</string>

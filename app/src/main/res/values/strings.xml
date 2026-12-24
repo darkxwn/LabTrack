@@ -19,6 +19,7 @@
     <string name="action_open_settings">Settings</string>
     <string name="action_add_discipline">Add subject</string>
     <string name="action_add_work">Add work</string>
+    <string name="action_add_work_typed">Add %1$s</string>
     <string name="action_add_schedule_slot">Add class day</string>
 
     <!-- Statuses & Work Types -->
@@ -68,6 +69,8 @@
     <!-- Detail Screen -->
     <string name="detail_discipline_not_found">Subject not found</string>
     <string name="detail_schedule_section">Schedule</string>
+    <string name="detail_teacher_section">Instructor</string>
+    <string name="detail_note_section">Note</string>
     <string name="detail_works_section">Works</string>
     <string name="detail_works_empty">No works added yet. Tap \"Add work\" above.</string>
     <string name="dialog_delete_discipline_title">Delete subject?</string>
@@ -87,14 +90,14 @@
     <string name="editor_discipline_title_edit">Edit subject</string>
     <string name="field_discipline_name_label">Subject name</string>
     <string name="field_discipline_name_placeholder">e.g. Databases, Algorithms</string>
-    <string name="field_teacher_label">Instructor (optional)</string>
+    <string name="field_teacher_label">Instructor</string>
     <string name="error_discipline_name_required">Enter a subject name</string>
     <string name="editor_section_color">Color</string>
     <string name="editor_section_schedule">Schedule</string>
     <string name="editor_section_initial_works">Initial works</string>
     <string name="editor_has_coursework_label">Coursework</string>
     <string name="editor_has_coursework_hint">One optional coursework per semester</string>
-    <string name="editor_pair_optional_label">Class slot (optional)</string>
+    <string name="editor_pair_label">Class slot</string>
     <string name="editor_pair_none">None</string>
     <string name="action_add_teacher">Instructor</string>
     <string name="action_add_note">Note</string>

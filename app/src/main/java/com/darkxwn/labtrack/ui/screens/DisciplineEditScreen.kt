@@ -1,15 +1,12 @@
 package com.darkxwn.labtrack.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +61,7 @@ import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.BaseAccentColor
 import com.darkxwn.labtrack.domain.model.Discipline
+import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
 import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.ScheduleSlot
@@ -75,20 +74,25 @@ import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
 import com.darkxwn.labtrack.ui.components.dayOfWeekShortLabel
 import com.darkxwn.labtrack.ui.components.scheduleSlotText
+import com.darkxwn.labtrack.ui.components.statusColors
+import com.darkxwn.labtrack.ui.components.workStatusLabel
 import com.darkxwn.labtrack.ui.components.workTypeDefaultPrefix
 import com.darkxwn.labtrack.ui.components.workTypeLabel
 import java.util.UUID
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DisciplineEditScreen(
     disciplineId: Long,
+    liveItem: DisciplineWithWorks?,
     language: AppLanguage,
     liquidGlassLevel: LiquidGlassLevel,
     classScheduleEnabled: Boolean,
     classPairTimes: List<PairTimeSlot>,
     loadDiscipline: suspend (Long) -> Discipline?,
     onSave: (Discipline, List<WorkItem>?) -> Unit,
+    onAddWorkBatch: (WorkType, String, Int) -> Unit,
+    onSaveWork: (WorkItem) -> Unit,
+    onDeleteWork: (Long) -> Unit,
     onDelete: (Long) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -210,6 +214,7 @@ fun DisciplineEditScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Discipline name
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 shape = RoundedCornerShape(22.dp)
@@ -217,8 +222,7 @@ fun DisciplineEditScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(16.dp)
                 ) {
                     OutlinedTextField(
                         value = name,
@@ -235,78 +239,50 @@ fun DisciplineEditScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-
-                    if (!showTeacherField || !showNoteField) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (!showTeacherField) {
-                                OptionalFieldChip(
-                                    icon = Icons.Rounded.Person,
-                                    label = stringResource(R.string.action_add_teacher),
-                                    onClick = { showTeacherField = true }
-                                )
-                            }
-                            if (!showNoteField) {
-                                OptionalFieldChip(
-                                    icon = Icons.Rounded.EditNote,
-                                    label = stringResource(R.string.action_add_note),
-                                    onClick = { showNoteField = true }
-                                )
-                            }
-                        }
-                    }
-
-                    AnimatedVisibility(visible = showTeacherField) {
-                        OutlinedTextField(
-                            value = teacher,
-                            onValueChange = { teacher = it },
-                            label = { Text(stringResource(R.string.field_teacher_label)) },
-                            singleLine = true,
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = {
-                                        teacher = ""
-                                        showTeacherField = false
-                                    }
-                                ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_cancel), modifier = Modifier.size(18.dp))
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                        )
-                    }
-
-                    AnimatedVisibility(visible = showNoteField) {
-                        OutlinedTextField(
-                            value = note,
-                            onValueChange = { note = it },
-                            label = { Text(stringResource(R.string.field_note_label)) },
-                            maxLines = 3,
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = {
-                                        note = ""
-                                        showNoteField = false
-                                    }
-                                ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_cancel), modifier = Modifier.size(18.dp))
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                        )
-                    }
                 }
             }
 
+            // Separate expandable Teacher block
+            EditorExpandableFieldButton(
+                expanded = showTeacherField,
+                value = teacher,
+                icon = Icons.Rounded.Person,
+                buttonLabel = stringResource(R.string.action_add_teacher),
+                fieldLabel = stringResource(R.string.field_teacher_label),
+                singleLine = true,
+                onExpand = { showTeacherField = true },
+                onValueChange = { teacher = it },
+                onCollapse = {
+                    teacher = ""
+                    showTeacherField = false
+                }
+            )
+
+            // Separate expandable Note block
+            EditorExpandableFieldButton(
+                expanded = showNoteField,
+                value = note,
+                icon = Icons.Rounded.EditNote,
+                buttonLabel = stringResource(R.string.action_add_note),
+                fieldLabel = stringResource(R.string.field_note_label),
+                singleLine = false,
+                onExpand = { showNoteField = true },
+                onValueChange = { note = it },
+                onCollapse = {
+                    note = ""
+                    showNoteField = false
+                }
+            )
+
+            // Works section (visible BOTH when creating and when editing!)
+            Text(
+                text = stringResource(if (isEditing) R.string.detail_works_section else R.string.editor_section_initial_works),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
             if (!isEditing) {
-                Text(
-                    text = stringResource(R.string.editor_section_initial_works),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = RoundedCornerShape(22.dp)
@@ -360,8 +336,149 @@ fun DisciplineEditScreen(
                         }
                     }
                 }
+            } else if (liveItem != null) {
+                val existingPrimaryType = liveItem.regularWorks.firstOrNull()?.type ?: WorkType.LAB
+                val existingPrimaryPrefix = workTypeDefaultPrefix(existingPrimaryType)
+                val existingCoursework = liveItem.courseworkWorks.firstOrNull()
+
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = RoundedCornerShape(22.dp)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        liveItem.works.forEachIndexed { idx, work ->
+                            if (idx > 0) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
+                            val statusColors = statusColors(work.status)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = work.title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = workTypeLabel(work.type),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(100.dp),
+                                    color = statusColors.second
+                                ) {
+                                    Text(
+                                        text = workStatusLabel(work.status),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = statusColors.third,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onDeleteWork(work.id) },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.action_delete),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) {
+                                    onAddWorkBatch(existingPrimaryType, existingPrimaryPrefix, 1)
+                                }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.action_add_work_typed, workTypeLabel(existingPrimaryType)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Switch) {
+                                    if (existingCoursework == null) {
+                                        onSaveWork(
+                                            WorkItem(
+                                                disciplineId = liveItem.discipline.id,
+                                                disciplineUid = liveItem.discipline.uid,
+                                                type = WorkType.COURSEWORK,
+                                                title = courseworkPrefix
+                                            )
+                                        )
+                                    } else {
+                                        onDeleteWork(existingCoursework.id)
+                                    }
+                                }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stringResource(R.string.editor_has_coursework_label),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Switch(
+                                checked = existingCoursework != null,
+                                onCheckedChange = { checked ->
+                                    if (checked && existingCoursework == null) {
+                                        onSaveWork(
+                                            WorkItem(
+                                                disciplineId = liveItem.discipline.id,
+                                                disciplineUid = liveItem.discipline.uid,
+                                                type = WorkType.COURSEWORK,
+                                                title = courseworkPrefix
+                                            )
+                                        )
+                                    } else if (!checked && existingCoursework != null) {
+                                        onDeleteWork(existingCoursework.id)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
             }
 
+            // Schedule section
             Text(
                 text = stringResource(R.string.editor_section_schedule),
                 style = MaterialTheme.typography.titleSmall,
@@ -424,7 +541,7 @@ fun DisciplineEditScreen(
                     if (classScheduleEnabled) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = stringResource(R.string.editor_pair_optional_label),
+                                text = stringResource(R.string.editor_pair_label),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -541,25 +658,64 @@ fun DisciplineEditScreen(
 }
 
 @Composable
-private fun OptionalFieldChip(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit
+private fun EditorExpandableFieldButton(
+    expanded: Boolean,
+    value: String,
+    icon: ImageVector,
+    buttonLabel: String,
+    fieldLabel: String,
+    singleLine: Boolean,
+    onExpand: () -> Unit,
+    onValueChange: (String) -> Unit,
+    onCollapse: () -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(100.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
-            Text(text = label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+        AnimatedVisibility(visible = expanded) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                label = { Text(fieldLabel) },
+                singleLine = singleLine,
+                maxLines = if (singleLine) 1 else 3,
+                shape = RoundedCornerShape(14.dp),
+                trailingIcon = {
+                    IconButton(onClick = onCollapse) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.action_cancel),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp)
+            )
+        }
+        if (!expanded) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onExpand)
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = buttonLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
     }
 }

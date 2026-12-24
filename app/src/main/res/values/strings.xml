@@ -61,6 +61,7 @@
     <string name="empty_disciplines_subtitle">Tap + in the bottom-right corner to add a subject, its schedule, and works.</string>
     <string name="discipline_progress_short">Submitted: %1$d of %2$d</string>
     <string name="discipline_all_done">All works submitted</string>
+    <string name="disciplines_completed_section">Completed (%1$d)</string>
 
     <!-- Detail Screen -->
     <string name="detail_discipline_not_found">Subject not found</string>
@@ -85,8 +86,12 @@
     <string name="field_teacher_label">Instructor (optional)</string>
     <string name="error_discipline_name_required">Enter a subject name</string>
     <string name="editor_section_color">Color</string>
-    <string name="editor_section_schedule">Schedule (week and day)</string>
+    <string name="editor_section_schedule">Schedule</string>
     <string name="editor_section_initial_works">Initial works</string>
+    <string name="editor_has_coursework_label">Coursework</string>
+    <string name="editor_has_coursework_hint">Add an optional coursework item</string>
+    <string name="action_add_teacher">Instructor</string>
+    <string name="action_add_note">Note</string>
 
     <!-- Banners -->
     <string name="banner_notifications_disabled_title">Notifications disabled</string>
@@ -107,6 +112,14 @@
     <string name="progress_mode_chip">Separate bar below widget</string>
     <string name="progress_mode_chip_short">Bottom bar</string>
     <string name="settings_current_week">Current week</string>
+    <string name="settings_interface">Interface</string>
+    <string name="settings_schedule">Schedule</string>
+    <string name="interface_section_home_progress">Home progress widget</string>
+    <string name="interface_section_discipline_bar">Subject progress bar</string>
+    <string name="interface_preview_sample_subject">Sample subject</string>
+    <string name="bar_mode_status_groups">By status</string>
+    <string name="bar_mode_per_work">Per work</string>
+    <string name="schedule_settings_week_hint">Week parity alternates automatically every Monday and controls class dots on the calendar and reminders.</string>
 
     <!-- Theme Settings -->
     <string name="theme_section_appearance">Appearance</string>

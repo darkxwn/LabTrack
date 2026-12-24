@@ -17,6 +17,7 @@ import com.darkxwn.labtrack.domain.model.AppThemeMode
 import com.darkxwn.labtrack.domain.model.BaseAccentColor
 import com.darkxwn.labtrack.domain.model.BottomBarAnimationStyle
 import com.darkxwn.labtrack.domain.model.BottomBarStyle
+import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.FontScaleRange
 import com.darkxwn.labtrack.domain.model.LabTrackConstants
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
@@ -51,6 +52,7 @@ class SettingsRepository(private val context: Context) {
         val ANIMATION_SPEED_PERCENT = intPreferencesKey("animation_speed_percent")
         val INCLUDE_PRE_RELEASES = booleanPreferencesKey("include_pre_releases")
         val PROGRESS_DEFENSE_DISPLAY_MODE = stringPreferencesKey("progress_defense_display_mode")
+        val DISCIPLINE_PROGRESS_BAR_MODE = stringPreferencesKey("discipline_progress_bar_mode")
         val WEEK_PARITY_ANCHOR = stringPreferencesKey("week_parity_anchor")
         val WEEK_PARITY_ANCHOR_EPOCH_DAY = longPreferencesKey("week_parity_anchor_epoch_day")
         val DEFAULT_NOTIFY_HOUR = intPreferencesKey("default_notify_hour")
@@ -89,6 +91,7 @@ class SettingsRepository(private val context: Context) {
             ),
             includePreReleases = prefs[Keys.INCLUDE_PRE_RELEASES] ?: false,
             progressDefenseDisplayMode = ProgressDefenseDisplayMode.fromRaw(prefs[Keys.PROGRESS_DEFENSE_DISPLAY_MODE]),
+            disciplineProgressBarMode = DisciplineProgressBarMode.fromRaw(prefs[Keys.DISCIPLINE_PROGRESS_BAR_MODE]),
             weekParityAnchor = WeekParity.binaryFromRaw(prefs[Keys.WEEK_PARITY_ANCHOR]),
             weekParityAnchorEpochDay = prefs[Keys.WEEK_PARITY_ANCHOR_EPOCH_DAY] ?: 0L,
             defaultNotifyHour = (prefs[Keys.DEFAULT_NOTIFY_HOUR] ?: LabTrackConstants.DEFAULT_NOTIFY_HOUR).coerceIn(0, 23),
@@ -219,6 +222,12 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun setDisciplineProgressBarMode(mode: DisciplineProgressBarMode) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.DISCIPLINE_PROGRESS_BAR_MODE] = mode.name
+        }
+    }
+
     suspend fun setCurrentWeekParity(anchorMondayEpochDay: Long, parity: WeekParity) {
         val binary = if (parity == WeekParity.LOWER) WeekParity.LOWER else WeekParity.UPPER
         context.settingsDataStore.edit { prefs ->
@@ -286,6 +295,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.ANIMATION_SPEED_PERCENT] = AnimationSpeedRange.clamp(imported.animationSpeedPercent)
             prefs[Keys.INCLUDE_PRE_RELEASES] = imported.includePreReleases
             prefs[Keys.PROGRESS_DEFENSE_DISPLAY_MODE] = imported.progressDefenseDisplayMode.name
+            prefs[Keys.DISCIPLINE_PROGRESS_BAR_MODE] = imported.disciplineProgressBarMode.name
             prefs[Keys.WEEK_PARITY_ANCHOR] = if (imported.weekParityAnchor == WeekParity.LOWER) {
                 WeekParity.LOWER.name
             } else {

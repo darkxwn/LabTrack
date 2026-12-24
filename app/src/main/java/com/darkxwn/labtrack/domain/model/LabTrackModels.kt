@@ -67,6 +67,16 @@ enum class ProgressDefenseDisplayMode {
     }
 }
 
+enum class DisciplineProgressBarMode {
+    STATUS_GROUPS,
+    PER_WORK;
+
+    companion object {
+        fun fromRaw(raw: String?): DisciplineProgressBarMode =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: PER_WORK
+    }
+}
+
 @Serializable
 data class ScheduleSlot(
     val id: String = UUID.randomUUID().toString(),
@@ -127,6 +137,9 @@ data class DisciplineWithWorks(
     val readyCount: Int get() = works.count { it.status == WorkStatus.READY_TO_DEFEND }
     val notSubmittedCount: Int get() = works.count { it.status == WorkStatus.NOT_SUBMITTED }
     val pendingCount: Int get() = readyCount + notSubmittedCount
+    val isAllDone: Boolean get() = totalCount > 0 && pendingCount == 0
+    val courseworkWorks: List<WorkItem> get() = works.filter { it.type == WorkType.COURSEWORK }
+    val regularWorks: List<WorkItem> get() = works.filter { it.type != WorkType.COURSEWORK }
 }
 
 enum class AppThemeMode {
@@ -277,6 +290,7 @@ data class AppSettings(
     val animationSpeedPercent: Int = AnimationSpeedRange.DEFAULT_PERCENT,
     val includePreReleases: Boolean = false,
     val progressDefenseDisplayMode: ProgressDefenseDisplayMode = ProgressDefenseDisplayMode.RING_SEGMENT,
+    val disciplineProgressBarMode: DisciplineProgressBarMode = DisciplineProgressBarMode.PER_WORK,
     /** Parity of the anchor Monday's week (UPPER or LOWER). */
     val weekParityAnchor: WeekParity = WeekParity.UPPER,
     /** Epoch day of a Monday used as the parity anchor. 0 means derive from ISO week parity. */

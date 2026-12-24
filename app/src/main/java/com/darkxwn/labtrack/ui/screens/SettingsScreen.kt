@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CalendarViewWeek
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -26,6 +25,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,28 +57,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.backup.ImportMode
-import com.darkxwn.labtrack.domain.logic.WeekParityCalculator
 import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.AppSettings
-import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
-import com.darkxwn.labtrack.domain.model.WeekParity
 import com.darkxwn.labtrack.ui.components.LabTrackDropdownCapsule
 import com.darkxwn.labtrack.ui.components.LabTrackDropdownOption
 import com.darkxwn.labtrack.ui.components.resolveSystemLanguageTag
-import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
-    today: LocalDate,
     hasNotificationPermission: Boolean,
     canScheduleExactAlarms: Boolean,
     pendingImportJson: String?,
     onLanguageChange: (AppLanguage) -> Unit,
     onOpenThemeSettings: () -> Unit,
-    onProgressDefenseModeChange: (ProgressDefenseDisplayMode) -> Unit,
-    onCurrentWeekParityChange: (WeekParity) -> Unit,
+    onOpenInterfaceSettings: () -> Unit,
+    onOpenScheduleSettings: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
     onOpenExactAlarmSettings: () -> Unit,
     onOpenNotificationRules: () -> Unit,
@@ -92,8 +87,6 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     var languageMenuExpanded by remember { mutableStateOf(false) }
-    var progressModeMenuExpanded by remember { mutableStateOf(false) }
-    var parityMenuExpanded by remember { mutableStateOf(false) }
 
     val systemLanguageTag = remember { resolveSystemLanguageTag() }
     val systemLanguageName = if (AppLanguage.SYSTEM.resolvedLocaleTag(systemLanguageTag) == "ru") {
@@ -105,9 +98,6 @@ fun SettingsScreen(
         AppLanguage.SYSTEM -> stringResource(R.string.language_system_short)
         AppLanguage.RU -> stringResource(R.string.language_ru)
         AppLanguage.EN -> stringResource(R.string.language_en)
-    }
-    val currentWeekParity = remember(today, settings.weekParityAnchorEpochDay, settings.weekParityAnchor) {
-        WeekParityCalculator.parityForDate(today, settings.weekParityAnchorEpochDay, settings.weekParityAnchor)
     }
 
     Scaffold(
@@ -198,76 +188,22 @@ fun SettingsScreen(
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
 
-                    val progressModeChoices = listOf(
-                        LabTrackDropdownOption(
-                            ProgressDefenseDisplayMode.RING_SEGMENT,
-                            stringResource(R.string.progress_mode_ring_short),
-                            stringResource(R.string.progress_mode_ring)
-                        ),
-                        LabTrackDropdownOption(
-                            ProgressDefenseDisplayMode.BOTTOM_CHIP,
-                            stringResource(R.string.progress_mode_chip_short),
-                            stringResource(R.string.progress_mode_chip)
-                        )
+                    SettingsNavigationRow(
+                        icon = Icons.Rounded.Widgets,
+                        title = stringResource(R.string.settings_interface),
+                        onClick = onOpenInterfaceSettings
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.DropdownList) { progressModeMenuExpanded = true }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.DonutLarge, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Text(
-                            text = stringResource(R.string.settings_progress_defense_mode),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        LabTrackDropdownCapsule(
-                            options = progressModeChoices,
-                            selected = settings.progressDefenseDisplayMode,
-                            onSelect = onProgressDefenseModeChange,
-                            expanded = progressModeMenuExpanded,
-                            onExpandedChange = { progressModeMenuExpanded = it }
-                        )
-                    }
 
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
 
-                    val parityChoices = listOf(
-                        LabTrackDropdownOption(WeekParity.UPPER, stringResource(R.string.week_upper)),
-                        LabTrackDropdownOption(WeekParity.LOWER, stringResource(R.string.week_lower))
+                    SettingsNavigationRow(
+                        icon = Icons.Rounded.CalendarViewWeek,
+                        title = stringResource(R.string.settings_schedule),
+                        onClick = onOpenScheduleSettings
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.DropdownList) { parityMenuExpanded = true }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.CalendarViewWeek, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Text(
-                            text = stringResource(R.string.settings_current_week),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        LabTrackDropdownCapsule(
-                            options = parityChoices,
-                            selected = currentWeekParity,
-                            onSelect = onCurrentWeekParityChange,
-                            expanded = parityMenuExpanded,
-                            onExpandedChange = { parityMenuExpanded = it }
-                        )
-                    }
                 }
             }
 

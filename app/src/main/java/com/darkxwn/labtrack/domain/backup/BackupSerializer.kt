@@ -9,6 +9,7 @@ import com.darkxwn.labtrack.domain.model.BaseAccentColor
 import com.darkxwn.labtrack.domain.model.BottomBarAnimationStyle
 import com.darkxwn.labtrack.domain.model.BottomBarStyle
 import com.darkxwn.labtrack.domain.model.Discipline
+import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.FontScaleRange
 import com.darkxwn.labtrack.domain.model.LabTrackConstants
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
@@ -89,6 +90,7 @@ data class SettingsBackupDto(
     val animationSpeedPercent: Int? = null,
     val includePreReleases: Boolean? = null,
     val progressDefenseDisplayMode: String? = null,
+    val disciplineProgressBarMode: String? = null,
     val weekParityAnchor: String? = null,
     val weekParityAnchorEpochDay: Long? = null,
     val defaultNotifyHour: Int? = null,
@@ -169,6 +171,7 @@ object BackupSerializer {
                 animationSpeedPercent = settings.animationSpeedPercent,
                 includePreReleases = settings.includePreReleases,
                 progressDefenseDisplayMode = settings.progressDefenseDisplayMode.name,
+                disciplineProgressBarMode = settings.disciplineProgressBarMode.name,
                 weekParityAnchor = settings.weekParityAnchor.name,
                 weekParityAnchorEpochDay = settings.weekParityAnchorEpochDay,
                 defaultNotifyHour = settings.defaultNotifyHour,
@@ -247,6 +250,7 @@ object BackupSerializer {
                 animationSpeedPercent = AnimationSpeedRange.clamp(s.animationSpeedPercent ?: AnimationSpeedRange.DEFAULT_PERCENT),
                 includePreReleases = s.includePreReleases ?: false,
                 progressDefenseDisplayMode = ProgressDefenseDisplayMode.fromRaw(s.progressDefenseDisplayMode),
+                disciplineProgressBarMode = DisciplineProgressBarMode.fromRaw(s.disciplineProgressBarMode),
                 weekParityAnchor = WeekParity.binaryFromRaw(s.weekParityAnchor),
                 weekParityAnchorEpochDay = s.weekParityAnchorEpochDay ?: 0L,
                 defaultNotifyHour = (s.defaultNotifyHour ?: LabTrackConstants.DEFAULT_NOTIFY_HOUR).coerceIn(0, 23),

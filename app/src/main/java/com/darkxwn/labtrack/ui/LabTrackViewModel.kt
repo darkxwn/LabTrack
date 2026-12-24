@@ -23,6 +23,7 @@ import com.darkxwn.labtrack.domain.model.AppThemeMode
 import com.darkxwn.labtrack.domain.model.BottomBarAnimationStyle
 import com.darkxwn.labtrack.domain.model.BottomBarStyle
 import com.darkxwn.labtrack.domain.model.Discipline
+import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
 import com.darkxwn.labtrack.domain.model.PaletteStyle
@@ -198,6 +199,10 @@ class LabTrackViewModel(
 
     fun setProgressDefenseDisplayMode(mode: ProgressDefenseDisplayMode) {
         viewModelScope.launch { settingsRepository.setProgressDefenseDisplayMode(mode) }
+    }
+
+    fun setDisciplineProgressBarMode(mode: DisciplineProgressBarMode) {
+        viewModelScope.launch { settingsRepository.setDisciplineProgressBarMode(mode) }
     }
 
     fun setCurrentWeekParity(parity: WeekParity) {

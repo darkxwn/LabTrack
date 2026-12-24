@@ -3,6 +3,7 @@ package com.darkxwn.labtrack.domain.logic
 import com.darkxwn.labtrack.domain.backup.BackupSerializer
 import com.darkxwn.labtrack.domain.model.AppSettings
 import com.darkxwn.labtrack.domain.model.Discipline
+import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
 import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
@@ -154,6 +155,7 @@ class LabTrackLogicAndBackupTest {
         )
         val settings = AppSettings(
             progressDefenseDisplayMode = ProgressDefenseDisplayMode.BOTTOM_CHIP,
+            disciplineProgressBarMode = DisciplineProgressBarMode.STATUS_GROUPS,
             remindDayBeforeClass = true,
             remindDayOfClass = true
         )
@@ -168,6 +170,31 @@ class LabTrackLogicAndBackupTest {
         assertEquals(WorkType.COURSEWORK, decoded.works.first().type)
         assertEquals(WorkStatus.READY_TO_DEFEND, decoded.works.first().status)
         assertEquals(ProgressDefenseDisplayMode.BOTTOM_CHIP, decoded.settings?.progressDefenseDisplayMode)
+        assertEquals(DisciplineProgressBarMode.STATUS_GROUPS, decoded.settings?.disciplineProgressBarMode)
         assertEquals(true, decoded.settings?.remindDayOfClass)
+    }
+
+    @Test
+    fun disciplineSplitsCourseworkAndTracksAllDone() {
+        val disc = Discipline(id = 1, name = "OS")
+        val partial = DisciplineWithWorks(
+            discipline = disc,
+            works = listOf(
+                WorkItem(id = 1, type = WorkType.LAB, title = "L1", status = WorkStatus.SUBMITTED),
+                WorkItem(id = 2, type = WorkType.COURSEWORK, title = "CW", status = WorkStatus.READY_TO_DEFEND)
+            )
+        )
+        assertFalse(partial.isAllDone)
+        assertEquals(1, partial.courseworkWorks.size)
+        assertEquals(1, partial.regularWorks.size)
+
+        val done = DisciplineWithWorks(
+            discipline = disc,
+            works = listOf(
+                WorkItem(id = 1, type = WorkType.LAB, title = "L1", status = WorkStatus.SUBMITTED),
+                WorkItem(id = 2, type = WorkType.COURSEWORK, title = "CW", status = WorkStatus.SUBMITTED)
+            )
+        )
+        assertTrue(done.isAllDone)
     }
 }

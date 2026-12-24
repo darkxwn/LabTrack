@@ -125,7 +125,9 @@ import com.darkxwn.labtrack.ui.screens.DisciplineEditScreen
 import com.darkxwn.labtrack.ui.screens.DisciplinesScreen
 import com.darkxwn.labtrack.ui.screens.DisclaimerScreen
 import com.darkxwn.labtrack.ui.screens.HomeScreen
+import com.darkxwn.labtrack.ui.screens.InterfaceSettingsScreen
 import com.darkxwn.labtrack.ui.screens.NotificationRulesScreen
+import com.darkxwn.labtrack.ui.screens.ScheduleSettingsScreen
 import com.darkxwn.labtrack.ui.screens.SettingsScreen
 import com.darkxwn.labtrack.ui.screens.ThemeSettingsScreen
 import dev.chrisbanes.haze.HazeState
@@ -162,6 +164,8 @@ private object EditorRoute {
 
 private object SettingsRoutes {
     const val THEME = "settings/theme"
+    const val INTERFACE = "settings/interface"
+    const val SCHEDULE = "settings/schedule"
     const val NOTIFICATION_RULES = "settings/notification_rules"
     const val DISCLAIMER = "settings/disclaimer"
     const val ABOUT = "settings/about"
@@ -346,14 +350,6 @@ fun LabTrackAppScreen(
                                     onRequestNotificationPermission = requestNotifications,
                                     onOpenUpdateClick = { navController.navigate(SettingsRoutes.ABOUT) },
                                     onDismissUpdateBanner = { viewModel.dismissUpdateBanner() },
-                                    onToggleProgressMode = {
-                                        val next = if (settings.progressDefenseDisplayMode == com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode.RING_SEGMENT) {
-                                            com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode.BOTTOM_CHIP
-                                        } else {
-                                            com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode.RING_SEGMENT
-                                        }
-                                        viewModel.setProgressDefenseDisplayMode(next)
-                                    },
                                     onToggleWeekParity = { viewModel.toggleCurrentWeekParity() },
                                     onDisciplineClick = { id -> navController.navigate(DetailRoute.create(id)) },
                                     bottomBarClearance = floatingClearance
@@ -372,14 +368,13 @@ fun LabTrackAppScreen(
                             composable(TopTab.Settings.route) {
                                 SettingsScreen(
                                     settings = settings,
-                                    today = uiState.today,
                                     hasNotificationPermission = hasNotificationPermission,
                                     canScheduleExactAlarms = canScheduleExactAlarms,
                                     pendingImportJson = pendingImportJson,
                                     onLanguageChange = { viewModel.setLanguage(it) },
                                     onOpenThemeSettings = { navController.navigate(SettingsRoutes.THEME) },
-                                    onProgressDefenseModeChange = { viewModel.setProgressDefenseDisplayMode(it) },
-                                    onCurrentWeekParityChange = { viewModel.setCurrentWeekParity(it) },
+                                    onOpenInterfaceSettings = { navController.navigate(SettingsRoutes.INTERFACE) },
+                                    onOpenScheduleSettings = { navController.navigate(SettingsRoutes.SCHEDULE) },
                                     onRequestNotificationPermission = requestNotifications,
                                     onOpenExactAlarmSettings = openExactAlarmSettings,
                                     onOpenNotificationRules = { navController.navigate(SettingsRoutes.NOTIFICATION_RULES) },
@@ -423,6 +418,26 @@ fun LabTrackAppScreen(
                                     onBottomBarAnimationStyleChange = { viewModel.setBottomBarAnimationStyle(it) },
                                     onAnimationSpeedPercentChange = { viewModel.setAnimationSpeedPercent(it) },
                                     systemAnimationsDisabled = systemAnimationsDisabled,
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(SettingsRoutes.INTERFACE) {
+                                InterfaceSettingsScreen(
+                                    settings = settings,
+                                    stats = uiState.progressStats,
+                                    disciplineCount = uiState.disciplines.size,
+                                    onProgressDefenseModeChange = { viewModel.setProgressDefenseDisplayMode(it) },
+                                    onDisciplineProgressBarModeChange = { viewModel.setDisciplineProgressBarMode(it) },
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(SettingsRoutes.SCHEDULE) {
+                                ScheduleSettingsScreen(
+                                    settings = settings,
+                                    today = uiState.today,
+                                    onCurrentWeekParityChange = { viewModel.setCurrentWeekParity(it) },
                                     onNavigateBack = { navController.popBackStack() }
                                 )
                             }
@@ -478,6 +493,7 @@ fun LabTrackAppScreen(
                                     item = liveItem,
                                     language = settings.language,
                                     liquidGlassLevel = settings.liquidGlassLevel,
+                                    progressBarMode = settings.disciplineProgressBarMode,
                                     onEditClick = { navController.navigate(EditorRoute.create(disciplineId)) },
                                     onWorkStatusChange = { workId, status -> viewModel.setWorkStatus(workId, status) },
                                     onSaveWork = { work -> viewModel.saveWorkItem(work) },

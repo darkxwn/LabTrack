@@ -1,7 +1,8 @@
 package com.darkxwn.labtrack.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,13 +16,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -29,20 +30,19 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,11 +50,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.model.AppLanguage
@@ -67,7 +67,6 @@ import com.darkxwn.labtrack.domain.model.WorkItem
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.domain.model.WorkType
 import com.darkxwn.labtrack.ui.components.CircularGlassIconButton
-import com.darkxwn.labtrack.ui.components.ColorPickerDialog
 import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
 import com.darkxwn.labtrack.ui.components.dayOfWeekFullLabel
@@ -94,21 +93,21 @@ fun DisciplineEditScreen(
     var name by remember { mutableStateOf("") }
     var teacher by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    var colorArgb by remember { mutableLongStateOf(BaseAccentColor.INDIGO.argb) }
+    var showTeacherField by remember { mutableStateOf(false) }
+    var showNoteField by remember { mutableStateOf(false) }
     val schedule = remember { mutableStateListOf<ScheduleSlot>() }
     var showNameError by remember { mutableStateOf(false) }
-    var showColorPicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     // Schedule builder state
     var pendingParity by remember { mutableStateOf(WeekParity.UPPER) }
     var pendingDay by remember { mutableIntStateOf(1) }
 
-    // Initial works counts (only for new disciplines)
+    // Initial works (only for new disciplines): counts + optional coursework toggle
     var labCount by remember { mutableIntStateOf(0) }
-    var courseworkCount by remember { mutableIntStateOf(0) }
     var practiceCount by remember { mutableIntStateOf(0) }
     var otherCount by remember { mutableIntStateOf(0) }
+    var hasCoursework by remember { mutableStateOf(false) }
 
     val labPrefix = workTypeDefaultPrefix(WorkType.LAB)
     val courseworkPrefix = workTypeDefaultPrefix(WorkType.COURSEWORK)
@@ -123,7 +122,8 @@ fun DisciplineEditScreen(
                 name = loaded.name
                 teacher = loaded.teacher
                 note = loaded.note
-                colorArgb = loaded.colorArgb
+                showTeacherField = loaded.teacher.isNotBlank()
+                showNoteField = loaded.note.isNotBlank()
                 schedule.clear()
                 schedule.addAll(loaded.schedule)
             }
@@ -155,14 +155,13 @@ fun DisciplineEditScreen(
                     }
                     val base = existingDiscipline ?: Discipline(
                         name = trimmed,
-                        colorArgb = colorArgb
+                        colorArgb = BaseAccentColor.DEFAULT_ARGB
                     )
                     val savedDiscipline = base.copy(
                         id = if (isEditing) disciplineId else 0L,
                         name = trimmed,
-                        teacher = teacher.trim(),
-                        note = note.trim(),
-                        colorArgb = colorArgb,
+                        teacher = if (showTeacherField) teacher.trim() else "",
+                        note = if (showNoteField) note.trim() else "",
                         schedule = schedule.toList()
                     )
                     val initialWorks: List<WorkItem>? = if (!isEditing) {
@@ -173,16 +172,6 @@ fun DisciplineEditScreen(
                                     WorkItem(
                                         type = WorkType.LAB,
                                         title = "$labPrefix №${idx + 1}",
-                                        orderIndex = order++,
-                                        status = WorkStatus.NOT_SUBMITTED
-                                    )
-                                )
-                            }
-                            repeat(courseworkCount) { idx ->
-                                add(
-                                    WorkItem(
-                                        type = WorkType.COURSEWORK,
-                                        title = if (courseworkCount == 1) courseworkPrefix else "$courseworkPrefix №${idx + 1}",
                                         orderIndex = order++,
                                         status = WorkStatus.NOT_SUBMITTED
                                     )
@@ -203,6 +192,16 @@ fun DisciplineEditScreen(
                                     WorkItem(
                                         type = WorkType.OTHER,
                                         title = "$otherPrefix №${idx + 1}",
+                                        orderIndex = order++,
+                                        status = WorkStatus.NOT_SUBMITTED
+                                    )
+                                )
+                            }
+                            if (hasCoursework) {
+                                add(
+                                    WorkItem(
+                                        type = WorkType.COURSEWORK,
+                                        title = courseworkPrefix,
                                         orderIndex = order++,
                                         status = WorkStatus.NOT_SUBMITTED
                                     )
@@ -257,81 +256,131 @@ fun DisciplineEditScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    OutlinedTextField(
-                        value = teacher,
-                        onValueChange = { teacher = it },
-                        label = { Text(stringResource(R.string.field_teacher_label)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    AnimatedVisibility(visible = showTeacherField) {
+                        OutlinedTextField(
+                            value = teacher,
+                            onValueChange = { teacher = it },
+                            label = { Text(stringResource(R.string.field_teacher_label)) },
+                            singleLine = true,
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        teacher = ""
+                                        showTeacherField = false
+                                    }
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_cancel), modifier = Modifier.size(18.dp))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
-                    OutlinedTextField(
-                        value = note,
-                        onValueChange = { note = it },
-                        label = { Text(stringResource(R.string.field_note_label)) },
-                        maxLines = 3,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
+                    AnimatedVisibility(visible = showNoteField) {
+                        OutlinedTextField(
+                            value = note,
+                            onValueChange = { note = it },
+                            label = { Text(stringResource(R.string.field_note_label)) },
+                            maxLines = 3,
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        note = ""
+                                        showNoteField = false
+                                    }
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_cancel), modifier = Modifier.size(18.dp))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
-            Text(
-                text = stringResource(R.string.editor_section_color),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BaseAccentColor.entries.forEach { preset ->
-                        val selected = colorArgb == preset.argb
-                        val swatch = Color(preset.argb)
-                        val checkTint = if (swatch.luminance() > 0.52f) Color(0xFF111413) else Color.White
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .border(
-                                    width = if (selected) 2.5.dp else 1.dp,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    shape = CircleShape
-                                )
-                                .padding(3.dp)
-                                .clip(CircleShape)
-                                .background(swatch)
-                                .clickable(role = Role.Button) { colorArgb = preset.argb },
-                            contentAlignment = Alignment.Center
+                    if (!showTeacherField || !showNoteField) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (selected) {
-                                Icon(Icons.Rounded.Check, contentDescription = null, tint = checkTint, modifier = Modifier.size(18.dp))
+                            if (!showTeacherField) {
+                                OptionalFieldChip(
+                                    icon = Icons.Rounded.Person,
+                                    label = stringResource(R.string.action_add_teacher),
+                                    onClick = { showTeacherField = true }
+                                )
+                            }
+                            if (!showNoteField) {
+                                OptionalFieldChip(
+                                    icon = Icons.Rounded.EditNote,
+                                    label = stringResource(R.string.action_add_note),
+                                    onClick = { showNoteField = true }
+                                )
                             }
                         }
                     }
+                }
+            }
 
-                    val isCustomSelected = BaseAccentColor.entries.none { it.argb == colorArgb }
-                    Box(
+            if (!isEditing) {
+                Text(
+                    text = stringResource(R.string.editor_section_initial_works),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = RoundedCornerShape(22.dp)
+                ) {
+                    Column(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(if (isCustomSelected) Color(colorArgb) else MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                            .clickable(role = Role.Button) { showColorPicker = true },
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.color_picker_title),
-                            tint = if (isCustomSelected && Color(colorArgb).luminance() <= 0.52f) Color.White else MaterialTheme.colorScheme.onSurface
+                        WorkCountStepperRow(
+                            label = workTypeLabel(WorkType.LAB),
+                            count = labCount,
+                            onChange = { labCount = it }
                         )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        WorkCountStepperRow(
+                            label = workTypeLabel(WorkType.PRACTICE),
+                            count = practiceCount,
+                            onChange = { practiceCount = it }
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        WorkCountStepperRow(
+                            label = workTypeLabel(WorkType.OTHER),
+                            count = otherCount,
+                            onChange = { otherCount = it }
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Switch) { hasCoursework = !hasCoursework }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.editor_has_coursework_label),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = stringResource(R.string.editor_has_coursework_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Switch(
+                                checked = hasCoursework,
+                                onCheckedChange = { hasCoursework = it }
+                            )
+                        }
                     }
                 }
             }
@@ -362,16 +411,36 @@ fun DisciplineEditScreen(
                         onSelect = { pendingParity = it }
                     )
 
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         (1..7).forEach { day ->
-                            FilterChip(
-                                selected = pendingDay == day,
-                                onClick = { pendingDay = day },
-                                label = { Text(dayOfWeekShortLabel(day, language)) }
-                            )
+                            val isSelected = pendingDay == day
+                            val shape = RoundedCornerShape(10.dp)
+                            val label = dayOfWeekShortLabel(day, language).take(2)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                                    .clip(shape)
+                                    .background(
+                                        if (isSelected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                                    )
+                                    .clickable(role = Role.Tab) { pendingDay = day },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Clip
+                                )
+                            }
                         }
                     }
 
@@ -430,63 +499,7 @@ fun DisciplineEditScreen(
                     }
                 }
             }
-
-            if (!isEditing) {
-                Text(
-                    text = stringResource(R.string.editor_section_initial_works),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    shape = RoundedCornerShape(22.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        WorkCountStepperRow(
-                            label = workTypeLabel(WorkType.LAB),
-                            count = labCount,
-                            onChange = { labCount = it }
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                        WorkCountStepperRow(
-                            label = workTypeLabel(WorkType.COURSEWORK),
-                            count = courseworkCount,
-                            onChange = { courseworkCount = it }
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                        WorkCountStepperRow(
-                            label = workTypeLabel(WorkType.PRACTICE),
-                            count = practiceCount,
-                            onChange = { practiceCount = it }
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                        WorkCountStepperRow(
-                            label = workTypeLabel(WorkType.OTHER),
-                            count = otherCount,
-                            onChange = { otherCount = it }
-                        )
-                    }
-                }
-            }
         }
-    }
-
-    if (showColorPicker) {
-        ColorPickerDialog(
-            initialColorArgb = colorArgb,
-            onDismiss = { showColorPicker = false },
-            onConfirm = { picked ->
-                colorArgb = picked
-                showColorPicker = false
-            },
-            confirmTextRes = R.string.action_confirm
-        )
     }
 
     if (showDeleteDialog) {
@@ -501,10 +514,7 @@ fun DisciplineEditScreen(
                         onDelete(disciplineId)
                     }
                 ) {
-                    Text(
-                        text = stringResource(R.string.action_delete),
-                        color = MaterialTheme.colorScheme.error
-                    )
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -513,6 +523,29 @@ fun DisciplineEditScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun OptionalFieldChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(100.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Text(text = label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+        }
     }
 }
 
@@ -529,15 +562,8 @@ private fun WorkCountStepperRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalIconButton(
                 onClick = { if (count > 0) onChange(count - 1) },
                 enabled = count > 0,
@@ -550,7 +576,7 @@ private fun WorkCountStepperRow(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.width(26.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
             FilledTonalIconButton(
                 onClick = { if (count < 50) onChange(count + 1) },

@@ -1,11 +1,7 @@
 package com.darkxwn.labtrack.ui.screens
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,9 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,11 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -66,18 +56,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.darkxwn.labtrack.R
-import com.darkxwn.labtrack.domain.logic.ProgressStats
 import com.darkxwn.labtrack.domain.logic.WeekParityCalculator
 import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
-import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
 import com.darkxwn.labtrack.domain.model.WeekParity
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.domain.update.AppReleaseInfo
 import com.darkxwn.labtrack.ui.MainUiState
 import com.darkxwn.labtrack.ui.components.NotificationPermissionBanner
+import com.darkxwn.labtrack.ui.components.OverallProgressWidgetCard
 import com.darkxwn.labtrack.ui.components.UpdateAvailableBanner
 import com.darkxwn.labtrack.ui.components.formatLocalDate
 import com.darkxwn.labtrack.ui.components.resolveSystemLanguageTag
@@ -99,7 +87,6 @@ fun HomeScreen(
     onRequestNotificationPermission: () -> Unit,
     onOpenUpdateClick: () -> Unit = {},
     onDismissUpdateBanner: () -> Unit = {},
-    onToggleProgressMode: () -> Unit = {},
     onToggleWeekParity: () -> Unit = {},
     onDisciplineClick: (Long) -> Unit = {},
     bottomBarClearance: Dp = 0.dp,
@@ -181,8 +168,7 @@ fun HomeScreen(
             OverallProgressWidgetCard(
                 stats = uiState.progressStats,
                 disciplineCount = uiState.disciplines.size,
-                displayMode = settings.progressDefenseDisplayMode,
-                onToggleDisplayMode = onToggleProgressMode
+                displayMode = settings.progressDefenseDisplayMode
             )
 
             ScheduleCalendarCard(
@@ -220,257 +206,6 @@ fun HomeScreen(
 }
 
 @Composable
-private fun OverallProgressWidgetCard(
-    stats: ProgressStats,
-    disciplineCount: Int,
-    displayMode: ProgressDefenseDisplayMode,
-    onToggleDisplayMode: () -> Unit
-) {
-    val submittedColors = statusColors(WorkStatus.SUBMITTED)
-    val readyColors = statusColors(WorkStatus.READY_TO_DEFEND)
-    val notSubmittedColors = statusColors(WorkStatus.NOT_SUBMITTED)
-
-    val animatedSubmitted by animateFloatAsState(
-        targetValue = stats.submittedFraction,
-        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
-        label = "overallSubmittedArc"
-    )
-    val animatedReady by animateFloatAsState(
-        targetValue = if (displayMode == ProgressDefenseDisplayMode.RING_SEGMENT) stats.readyFraction else 0f,
-        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
-        label = "overallReadyArc"
-    )
-
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val submittedArcColor = MaterialTheme.colorScheme.primary
-    val readyArcColor = readyColors.first
-
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = RoundedCornerShape(22.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.home_progress_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (stats.total == 0) {
-                            stringResource(R.string.home_progress_subtitle_empty)
-                        } else {
-                            stringResource(R.string.home_progress_subtitle, stats.submitted, stats.total, disciplineCount)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(
-                    onClick = onToggleDisplayMode,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = if (displayMode == ProgressDefenseDisplayMode.RING_SEGMENT) {
-                            Icons.Rounded.DonutLarge
-                        } else {
-                            Icons.Rounded.ViewAgenda
-                        },
-                        contentDescription = stringResource(R.string.home_progress_toggle_mode_desc),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                Box(
-                    modifier = Modifier.size(134.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokePx = 14.dp.toPx()
-                        val inset = strokePx / 2f
-                        val arcSize = Size(size.width - strokePx, size.height - strokePx)
-                        val topLeft = Offset(inset, inset)
-
-                        drawArc(
-                            color = trackColor,
-                            startAngle = 0f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                        )
-
-                        if (animatedReady > 0.002f) {
-                            val totalSweep = ((animatedSubmitted + animatedReady).coerceAtMost(1f)) * 360f
-                            drawArc(
-                                color = readyArcColor,
-                                startAngle = -90f,
-                                sweepAngle = totalSweep,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                            )
-                        }
-
-                        if (animatedSubmitted > 0.002f) {
-                            drawArc(
-                                color = submittedArcColor,
-                                startAngle = -90f,
-                                sweepAngle = animatedSubmitted * 360f,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                            )
-                        }
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "${stats.submittedPercent}%",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.status_submitted_short),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ProgressStatRow(
-                        dotColor = submittedArcColor,
-                        label = stringResource(R.string.status_submitted),
-                        count = stats.submitted
-                    )
-                    if (displayMode == ProgressDefenseDisplayMode.RING_SEGMENT) {
-                        ProgressStatRow(
-                            dotColor = readyArcColor,
-                            label = stringResource(R.string.status_ready_to_defend),
-                            count = stats.readyToDefend
-                        )
-                    }
-                    ProgressStatRow(
-                        dotColor = notSubmittedColors.first,
-                        label = stringResource(R.string.status_not_submitted),
-                        count = stats.notSubmitted
-                    )
-                }
-            }
-
-            if (displayMode == ProgressDefenseDisplayMode.BOTTOM_CHIP) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = readyColors.second,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .clip(CircleShape)
-                                    .background(readyColors.first)
-                            )
-                            Text(
-                                text = stringResource(R.string.home_progress_ready_chip_label),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = readyColors.third
-                            )
-                        }
-                        Text(
-                            text = stats.readyToDefend.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = readyColors.third
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProgressStatRow(
-    dotColor: Color,
-    label: String,
-    count: Int
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(dotColor)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
 private fun ScheduleCalendarCard(
     visibleMonth: YearMonth,
     today: LocalDate,
@@ -494,9 +229,7 @@ private fun ScheduleCalendarCard(
         raw.replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase(javaLocale) else ch.toString() }
     }
 
-    val orderedWeekdays = remember {
-        (1..7).map { DayOfWeek.of(it) }
-    }
+    val orderedWeekdays = remember { (1..7).map { DayOfWeek.of(it) } }
 
     val dayCells = remember(visibleMonth) {
         val firstOfMonth = visibleMonth.atDay(1)
@@ -780,12 +513,13 @@ private fun HomeDayDisciplineCard(
     item: DisciplineWithWorks,
     onClick: () -> Unit
 ) {
-    val accent = Color(item.discipline.colorArgb)
+    val submittedColors = statusColors(WorkStatus.SUBMITTED)
     val readyColors = statusColors(WorkStatus.READY_TO_DEFEND)
+    val dotColor = if (item.isAllDone) submittedColors.first else MaterialTheme.colorScheme.primary
 
     Surface(
         onClick = onClick,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = if (item.isAllDone) submittedColors.second else MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -797,9 +531,9 @@ private fun HomeDayDisciplineCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(12.dp)
+                    .size(10.dp)
                     .clip(CircleShape)
-                    .background(accent)
+                    .background(dotColor)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -807,10 +541,11 @@ private fun HomeDayDisciplineCard(
                     text = item.discipline.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    color = if (item.isAllDone) submittedColors.third else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                val subtitle = if (item.pendingCount == 0 && item.totalCount > 0) {
+                val subtitle = if (item.isAllDone) {
                     stringResource(R.string.discipline_all_done)
                 } else {
                     stringResource(R.string.discipline_progress_short, item.submittedCount, item.totalCount)
@@ -818,7 +553,7 @@ private fun HomeDayDisciplineCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (item.isAllDone) submittedColors.third.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (item.readyCount > 0) {

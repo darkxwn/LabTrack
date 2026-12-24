@@ -1,5 +1,6 @@
 package com.darkxwn.labtrack.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,24 +13,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -37,26 +38,28 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.model.AppLanguage
+import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.ui.MainUiState
+import com.darkxwn.labtrack.ui.components.DisciplineLinearProgressBar
 import com.darkxwn.labtrack.ui.components.dayOfWeekShortLabel
 import com.darkxwn.labtrack.ui.components.statusColors
 import com.darkxwn.labtrack.ui.components.weekParityLabel
+import com.darkxwn.labtrack.ui.components.workStatusLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +70,14 @@ fun DisciplinesScreen(
     bottomBarClearance: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
+    val activeDisciplines = remember(uiState.disciplines) {
+        uiState.disciplines.filterNot { it.isAllDone }
+    }
+    val completedDisciplines = remember(uiState.disciplines) {
+        uiState.disciplines.filter { it.isAllDone }
+    }
+    val progressBarMode = uiState.settings.disciplineProgressBarMode
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -152,14 +163,66 @@ fun DisciplinesScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(
-                    items = uiState.disciplines,
+                    items = activeDisciplines,
                     key = { it.discipline.id }
                 ) { item ->
                     DisciplineCard(
                         item = item,
                         language = uiState.settings.language,
+                        progressBarMode = progressBarMode,
                         onClick = { onDisciplineClick(item.discipline.id) }
                     )
+                }
+
+                if (completedDisciplines.isNotEmpty()) {
+                    item(key = "completed_separator") {
+                        val submittedColors = statusColors(WorkStatus.SUBMITTED)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = if (activeDisciplines.isNotEmpty()) 8.dp else 0.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            HorizontalDivider(
+                                color = submittedColors.first.copy(alpha = 0.35f),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = submittedColors.first,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.disciplines_completed_section, completedDisciplines.size),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = submittedColors.first
+                                )
+                            }
+                            HorizontalDivider(
+                                color = submittedColors.first.copy(alpha = 0.35f),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    items(
+                        items = completedDisciplines,
+                        key = { it.discipline.id }
+                    ) { item ->
+                        DisciplineCard(
+                            item = item,
+                            language = uiState.settings.language,
+                            progressBarMode = progressBarMode,
+                            onClick = { onDisciplineClick(item.discipline.id) }
+                        )
+                    }
                 }
             }
         }
@@ -171,20 +234,48 @@ fun DisciplinesScreen(
 private fun DisciplineCard(
     item: DisciplineWithWorks,
     language: AppLanguage,
+    progressBarMode: DisciplineProgressBarMode,
     onClick: () -> Unit
 ) {
     val discipline = item.discipline
-    val accent = Color(discipline.colorArgb)
-    val initialTextColor = if (accent.luminance() > 0.52f) Color(0xFF111413) else Color.White
-    val progress = if (item.totalCount == 0) 0f else item.submittedCount.toFloat() / item.totalCount.toFloat()
+    val isDone = item.isAllDone
+    val submittedColors = statusColors(WorkStatus.SUBMITTED)
     val readyColors = statusColors(WorkStatus.READY_TO_DEFEND)
-    val monogram = discipline.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+
+    val regularWorks = item.regularWorks
+    val courseworkWorks = item.courseworkWorks
+    val barTotal = if (regularWorks.isNotEmpty()) regularWorks.size else item.totalCount
+    val barSubmitted = if (regularWorks.isNotEmpty()) {
+        regularWorks.count { it.status == WorkStatus.SUBMITTED }
+    } else {
+        item.submittedCount
+    }
+    val barReady = if (regularWorks.isNotEmpty()) {
+        regularWorks.count { it.status == WorkStatus.READY_TO_DEFEND }
+    } else {
+        item.readyCount
+    }
+
+    val progressPct = if (item.totalCount == 0) 0 else (item.submittedCount * 100) / item.totalCount
+
+    val cardContainerColor = if (isDone) {
+        submittedColors.second
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val cardBorder = if (isDone) {
+        BorderStroke(1.dp, submittedColors.first.copy(alpha = 0.38f))
+    } else {
+        null
+    }
+    val titleColor = if (isDone) submittedColors.third else MaterialTheme.colorScheme.onSurface
+    val subtextColor = if (isDone) submittedColors.third.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryBarColor = if (isDone) submittedColors.first else MaterialTheme.colorScheme.primary
 
     Card(
         onClick = onClick,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
+        colors = CardDefaults.cardColors(containerColor = cardContainerColor),
+        border = cardBorder,
         shape = RoundedCornerShape(22.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -192,99 +283,131 @@ private fun DisciplineCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(accent),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = monogram,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = initialTextColor
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = discipline.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        color = titleColor,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (discipline.teacher.isNotBlank()) {
                         Text(
                             text = discipline.teacher,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = subtextColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.discipline_progress_short, item.submittedCount, item.totalCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Surface(
                     shape = RoundedCornerShape(100.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    color = if (isDone) {
+                        submittedColors.first.copy(alpha = 0.2f)
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    }
                 ) {
                     Text(
-                        text = "${(progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = "$progressPct%",
+                        style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = if (isDone) submittedColors.third else MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { progress },
-                color = accent,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeCap = StrokeCap.Round,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(7.dp)
-                    .clip(CircleShape)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.discipline_progress_short, item.submittedCount, item.totalCount),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (regularWorks.isNotEmpty() || courseworkWorks.isEmpty()) {
+                DisciplineLinearProgressBar(
+                    submitted = barSubmitted,
+                    ready = barReady,
+                    total = barTotal,
+                    mode = progressBarMode,
+                    height = 8.dp,
+                    submittedColor = primaryBarColor,
+                    trackColor = if (isDone) {
+                        submittedColors.first.copy(alpha = 0.2f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    }
                 )
-                if (item.readyCount > 0) {
-                    Surface(
-                        shape = RoundedCornerShape(100.dp),
-                        color = readyColors.second
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_day_ready_badge, item.readyCount),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = readyColors.third,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.discipline_progress_short, barSubmitted, barTotal),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = subtextColor
+                    )
+                    if (barReady > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(100.dp),
+                            color = readyColors.second
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_day_ready_badge, barReady),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = readyColors.third,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (courseworkWorks.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    courseworkWorks.forEach { cw ->
+                        val cwColors = statusColors(cw.status)
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isDone) {
+                                submittedColors.first.copy(alpha = 0.16f)
+                            } else {
+                                cwColors.second
+                            },
+                            border = if (cw.status == WorkStatus.NOT_SUBMITTED && !isDone) {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            } else null
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Assignment,
+                                    contentDescription = null,
+                                    tint = cwColors.third,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "${cw.title}: ${workStatusLabel(cw.status)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cwColors.third,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -297,7 +420,11 @@ private fun DisciplineCard(
                     discipline.schedule.forEach { slot ->
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            color = if (isDone) {
+                                submittedColors.first.copy(alpha = 0.14f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -307,13 +434,13 @@ private fun DisciplineCard(
                                 Icon(
                                     imageVector = Icons.Rounded.Schedule,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = subtextColor,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
                                     text = "${weekParityLabel(slot.weekParity)} • ${dayOfWeekShortLabel(slot.dayOfWeek, language)}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = subtextColor
                                 )
                             }
                         }

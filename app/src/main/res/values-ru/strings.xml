@@ -61,6 +61,7 @@
     <string name="empty_disciplines_subtitle">Нажмите +, чтобы добавить дисциплину, её расписание и список работ.</string>
     <string name="discipline_progress_short">Сдано: %1$d из %2$d</string>
     <string name="discipline_all_done">Все работы сданы</string>
+    <string name="disciplines_completed_section">Сдано (%1$d)</string>
 
     <!-- Detail Screen -->
     <string name="detail_discipline_not_found">Дисциплина не найдена</string>
@@ -85,8 +86,12 @@
     <string name="field_teacher_label">Преподаватель (необязательно)</string>
     <string name="error_discipline_name_required">Введите название дисциплины</string>
     <string name="editor_section_color">Цвет</string>
-    <string name="editor_section_schedule">Расписание (неделя и день)</string>
+    <string name="editor_section_schedule">Расписание</string>
     <string name="editor_section_initial_works">Начальный список работ</string>
+    <string name="editor_has_coursework_label">Курсовая</string>
+    <string name="editor_has_coursework_hint">Добавить опциональную курсовую работу</string>
+    <string name="action_add_teacher">Преподаватель</string>
+    <string name="action_add_note">Заметка</string>
 
     <!-- Banners -->
     <string name="banner_notifications_disabled_title">Уведомления отключены</string>
@@ -107,6 +112,14 @@
     <string name="progress_mode_chip">Плашка снизу виджета</string>
     <string name="progress_mode_chip_short">Плашка</string>
     <string name="settings_current_week">Текущая неделя</string>
+    <string name="settings_interface">Интерфейс</string>
+    <string name="settings_schedule">Расписание</string>
+    <string name="interface_section_home_progress">Виджет прогресса на Главной</string>
+    <string name="interface_section_discipline_bar">Прогрессбар дисциплины</string>
+    <string name="interface_preview_sample_subject">Пример дисциплины</string>
+    <string name="bar_mode_status_groups">По статусам</string>
+    <string name="bar_mode_per_work">По работам</string>
+    <string name="schedule_settings_week_hint">Чётность недели меняется автоматически каждый понедельник и влияет на метки в календаре и напоминания о парах.</string>
 
     <!-- Theme Settings -->
     <string name="theme_section_appearance">Оформление</string>

@@ -1,22 +1,18 @@
 package com.darkxwn.labtrack.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -35,7 +31,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -49,9 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -60,12 +52,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.model.AppLanguage
+import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
 import com.darkxwn.labtrack.domain.model.WorkItem
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.domain.model.WorkType
 import com.darkxwn.labtrack.ui.components.CircularGlassIconButton
+import com.darkxwn.labtrack.ui.components.DisciplineLinearProgressBar
 import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
 import com.darkxwn.labtrack.ui.components.dayOfWeekFullLabel
@@ -81,6 +75,7 @@ fun DisciplineDetailScreen(
     item: DisciplineWithWorks?,
     language: AppLanguage,
     liquidGlassLevel: LiquidGlassLevel,
+    progressBarMode: DisciplineProgressBarMode,
     onEditClick: () -> Unit,
     onWorkStatusChange: (Long, WorkStatus) -> Unit,
     onSaveWork: (WorkItem) -> Unit,
@@ -130,8 +125,8 @@ fun DisciplineDetailScreen(
         }
 
         val discipline = item.discipline
-        val accent = Color(discipline.colorArgb)
-        val progress = if (item.totalCount == 0) 0f else item.submittedCount.toFloat() / item.totalCount.toFloat()
+        val progressPct = if (item.totalCount == 0) 0 else (item.submittedCount * 100) / item.totalCount
+        val submittedColors = statusColors(WorkStatus.SUBMITTED)
         val filteredWorks = remember(item.works, selectedTypeFilter) {
             if (selectedTypeFilter == null) item.works
             else item.works.filter { it.type == selectedTypeFilter }
@@ -143,7 +138,7 @@ fun DisciplineDetailScreen(
         ) {
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    containerColor = if (item.isAllDone) submittedColors.second else MaterialTheme.colorScheme.surfaceContainerLow
                 ),
                 shape = RoundedCornerShape(22.dp)
             ) {
@@ -157,14 +152,14 @@ fun DisciplineDetailScreen(
                         Text(
                             text = discipline.teacher,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (item.isAllDone) submittedColors.third else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (discipline.note.isNotBlank()) {
                         Text(
                             text = discipline.note,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (item.isAllDone) submittedColors.third.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -176,25 +171,24 @@ fun DisciplineDetailScreen(
                         Text(
                             text = stringResource(R.string.discipline_progress_short, item.submittedCount, item.totalCount),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = if (item.isAllDone) submittedColors.third else MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "${(progress * 100).toInt()}%",
+                            text = "$progressPct%",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = accent
+                            color = if (item.isAllDone) submittedColors.first else MaterialTheme.colorScheme.primary
                         )
                     }
 
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        color = accent,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        strokeCap = StrokeCap.Round,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(CircleShape)
+                    DisciplineLinearProgressBar(
+                        submitted = item.submittedCount,
+                        ready = item.readyCount,
+                        total = item.totalCount,
+                        mode = progressBarMode,
+                        height = 9.dp,
+                        submittedColor = if (item.isAllDone) submittedColors.first else MaterialTheme.colorScheme.primary
                     )
 
                     Row(
@@ -272,14 +266,8 @@ fun DisciplineDetailScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
-                FilledTonalButton(
-                    onClick = { showAddWorkDialog = true }
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
+                FilledTonalButton(onClick = { showAddWorkDialog = true }) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.action_add_work))
                 }
@@ -307,9 +295,7 @@ fun DisciplineDetailScreen(
 
             if (filteredWorks.isEmpty()) {
                 Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -322,9 +308,7 @@ fun DisciplineDetailScreen(
                 }
             } else {
                 Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = RoundedCornerShape(20.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -396,10 +380,7 @@ fun DisciplineDetailScreen(
                         onDeleteDiscipline()
                     }
                 ) {
-                    Text(
-                        text = stringResource(R.string.action_delete),
-                        color = MaterialTheme.colorScheme.error
-                    )
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -412,44 +393,21 @@ fun DisciplineDetailScreen(
 }
 
 @Composable
-private fun MiniStatusCounter(
-    status: WorkStatus,
-    count: Int,
-    modifier: Modifier = Modifier
-) {
+private fun MiniStatusCounter(status: WorkStatus, count: Int, modifier: Modifier = Modifier) {
     val colors = statusColors(status)
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = colors.second,
-        modifier = modifier
-    ) {
+    Surface(shape = RoundedCornerShape(12.dp), color = colors.second, modifier = modifier) {
         Column(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.third
-            )
-            Text(
-                text = workStatusLabel(status),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.third,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Text(text = count.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.third)
+            Text(text = workStatusLabel(status), style = MaterialTheme.typography.labelSmall, color = colors.third, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun WorkRowItem(
-    work: WorkItem,
-    onCycleStatus: () -> Unit,
-    onClick: () -> Unit
-) {
+private fun WorkRowItem(work: WorkItem, onCycleStatus: () -> Unit, onClick: () -> Unit) {
     val colors = statusColors(work.status)
     Row(
         modifier = Modifier
@@ -459,39 +417,16 @@ private fun WorkRowItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = work.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = workTypeLabel(work.type),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Text(text = work.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(text = workTypeLabel(work.type), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (work.note.isNotBlank()) {
-                    Text(
-                        text = "• ${work.note}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Text(text = "• ${work.note}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         Spacer(modifier = Modifier.width(10.dp))
-        Surface(
-            onClick = onCycleStatus,
-            shape = RoundedCornerShape(100.dp),
-            color = colors.second
-        ) {
+        Surface(onClick = onCycleStatus, shape = RoundedCornerShape(100.dp), color = colors.second) {
             Text(
                 text = workStatusLabel(work.status),
                 style = MaterialTheme.typography.labelMedium,
@@ -531,51 +466,18 @@ private fun AddWorkDialog(
                     selected = batchMode,
                     onSelect = { batchMode = it }
                 )
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     WorkType.entries.forEach { type ->
-                        FilterChip(
-                            selected = selectedType == type,
-                            onClick = { selectedType = type },
-                            label = { Text(workTypeLabel(type)) }
-                        )
+                        FilterChip(selected = selectedType == type, onClick = { selectedType = type }, label = { Text(workTypeLabel(type)) })
                     }
                 }
-
                 if (batchMode) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stringResource(R.string.add_work_count_label),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            FilledTonalIconButton(
-                                onClick = { if (count > 1) count-- },
-                                enabled = count > 1
-                            ) {
-                                Icon(Icons.Rounded.Remove, contentDescription = null)
-                            }
-                            Text(
-                                text = count.toString(),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            FilledTonalIconButton(
-                                onClick = { if (count < 50) count++ },
-                                enabled = count < 50
-                            ) {
-                                Icon(Icons.Rounded.Add, contentDescription = null)
-                            }
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(text = stringResource(R.string.add_work_count_label), style = MaterialTheme.typography.bodyMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalIconButton(onClick = { if (count > 1) count-- }, enabled = count > 1) { Icon(Icons.Rounded.Remove, contentDescription = null) }
+                            Text(text = count.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            FilledTonalIconButton(onClick = { if (count < 50) count++ }, enabled = count < 50) { Icon(Icons.Rounded.Add, contentDescription = null) }
                         }
                     }
                 } else {
@@ -600,21 +502,13 @@ private fun AddWorkDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (batchMode) {
-                        onAddBatch(selectedType, defaultPrefix, count)
-                    } else {
-                        val finalTitle = titleInput.trim().ifEmpty { defaultPrefix }
-                        onAddSingle(selectedType, finalTitle, noteInput.trim())
-                    }
+                    if (batchMode) onAddBatch(selectedType, defaultPrefix, count)
+                    else onAddSingle(selectedType, titleInput.trim().ifEmpty { defaultPrefix }, noteInput.trim())
                 }
-            ) {
-                Text(stringResource(R.string.action_add))
-            }
+            ) { Text(stringResource(R.string.action_add)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }
@@ -635,55 +529,24 @@ private fun EditWorkDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.dialog_edit_work_title),
-                    modifier = Modifier.weight(1f)
-                )
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(text = stringResource(R.string.dialog_edit_work_title), modifier = Modifier.weight(1f))
                 IconButton(onClick = onDelete) {
-                    Icon(
-                        imageVector = Icons.Rounded.Delete,
-                        contentDescription = stringResource(R.string.action_delete),
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.error)
                 }
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text(stringResource(R.string.field_work_title_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.field_work_title_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     WorkStatus.entries.forEach { st ->
-                        FilterChip(
-                            selected = status == st,
-                            onClick = { status = st },
-                            label = { Text(workStatusLabel(st)) }
-                        )
+                        FilterChip(selected = status == st, onClick = { status = st }, label = { Text(workStatusLabel(st)) })
                     }
                 }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     WorkType.entries.forEach { t ->
-                        FilterChip(
-                            selected = type == t,
-                            onClick = { type = t },
-                            label = { Text(workTypeLabel(t)) }
-                        )
+                        FilterChip(selected = type == t, onClick = { type = t }, label = { Text(workTypeLabel(t)) })
                     }
                 }
                 OutlinedTextField(
@@ -697,19 +560,12 @@ private fun EditWorkDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    val cleanTitle = title.trim().ifEmpty { work.title }
-                    onSave(work.copy(title = cleanTitle, type = type, status = status, note = note.trim()))
-                }
-            ) {
+            Button(onClick = { onSave(work.copy(title = title.trim().ifEmpty { work.title }, type = type, status = status, note = note.trim())) }) {
                 Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }

@@ -13,6 +13,9 @@ import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.FontScaleRange
 import com.darkxwn.labtrack.domain.model.LabTrackConstants
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
+import com.darkxwn.labtrack.domain.model.NotificationTimeMode
+import com.darkxwn.labtrack.domain.model.NotifyTime
+import com.darkxwn.labtrack.domain.model.NotifyTimeDefaults
 import com.darkxwn.labtrack.domain.model.PairTimeDefaults
 import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.PaletteStyle
@@ -104,6 +107,18 @@ data class SettingsBackupDto(
     val defaultNotifyMinute: Int? = null,
     val remindDayBeforeClass: Boolean? = null,
     val remindDayOfClass: Boolean? = null,
+    val notifyDaysBefore: Int? = null,
+    val notificationTimeMode: String? = null,
+    val manualNotifyCount: Int? = null,
+    val manualNotifyTimes: List<NotifyTime>? = null,
+    val ruleNotifyMorning: Boolean? = null,
+    val ruleNotifyMorningHour: Int? = null,
+    val ruleNotifyMorningMinute: Int? = null,
+    val ruleNotifyEvening: Boolean? = null,
+    val ruleNotifyEveningHour: Int? = null,
+    val ruleNotifyEveningMinute: Int? = null,
+    val ruleNotifyBeforeClass: Boolean? = null,
+    val ruleNotifyAfterClass: Boolean? = null,
     val quietHoursEnabled: Boolean? = null,
     val quietHoursStartHour: Int? = null,
     val quietHoursStartMinute: Int? = null,
@@ -189,6 +204,18 @@ object BackupSerializer {
                 defaultNotifyMinute = settings.defaultNotifyMinute,
                 remindDayBeforeClass = settings.remindDayBeforeClass,
                 remindDayOfClass = settings.remindDayOfClass,
+                notifyDaysBefore = settings.notifyDaysBefore,
+                notificationTimeMode = settings.notificationTimeMode.name,
+                manualNotifyCount = settings.manualNotifyCount,
+                manualNotifyTimes = settings.manualNotifyTimes,
+                ruleNotifyMorning = settings.ruleNotifyMorning,
+                ruleNotifyMorningHour = settings.ruleNotifyMorningHour,
+                ruleNotifyMorningMinute = settings.ruleNotifyMorningMinute,
+                ruleNotifyEvening = settings.ruleNotifyEvening,
+                ruleNotifyEveningHour = settings.ruleNotifyEveningHour,
+                ruleNotifyEveningMinute = settings.ruleNotifyEveningMinute,
+                ruleNotifyBeforeClass = settings.ruleNotifyBeforeClass,
+                ruleNotifyAfterClass = settings.ruleNotifyAfterClass,
                 quietHoursEnabled = settings.quietHoursEnabled,
                 quietHoursStartHour = settings.quietHoursStartHour,
                 quietHoursStartMinute = settings.quietHoursStartMinute,
@@ -272,6 +299,21 @@ object BackupSerializer {
                 defaultNotifyMinute = (s.defaultNotifyMinute ?: LabTrackConstants.DEFAULT_NOTIFY_MINUTE).coerceIn(0, 59),
                 remindDayBeforeClass = s.remindDayBeforeClass ?: true,
                 remindDayOfClass = s.remindDayOfClass ?: false,
+                notifyDaysBefore = (s.notifyDaysBefore ?: if (s.remindDayBeforeClass == false) 0 else 1)
+                    .coerceIn(NotifyTimeDefaults.MIN_DAYS_BEFORE, NotifyTimeDefaults.MAX_DAYS_BEFORE),
+                notificationTimeMode = NotificationTimeMode.fromRaw(s.notificationTimeMode),
+                manualNotifyCount = (s.manualNotifyCount ?: 1)
+                    .coerceIn(NotifyTimeDefaults.MIN_MANUAL_COUNT, NotifyTimeDefaults.MAX_MANUAL_COUNT),
+                manualNotifyTimes = s.manualNotifyTimes?.let(NotifyTimeDefaults::normalizeManualTimes)
+                    ?: NotifyTimeDefaults.DEFAULT_MANUAL_TIMES,
+                ruleNotifyMorning = s.ruleNotifyMorning ?: false,
+                ruleNotifyMorningHour = (s.ruleNotifyMorningHour ?: 8).coerceIn(0, 23),
+                ruleNotifyMorningMinute = (s.ruleNotifyMorningMinute ?: 0).coerceIn(0, 59),
+                ruleNotifyEvening = s.ruleNotifyEvening ?: true,
+                ruleNotifyEveningHour = (s.ruleNotifyEveningHour ?: (s.defaultNotifyHour ?: LabTrackConstants.DEFAULT_NOTIFY_HOUR)).coerceIn(0, 23),
+                ruleNotifyEveningMinute = (s.ruleNotifyEveningMinute ?: (s.defaultNotifyMinute ?: LabTrackConstants.DEFAULT_NOTIFY_MINUTE)).coerceIn(0, 59),
+                ruleNotifyBeforeClass = s.ruleNotifyBeforeClass ?: false,
+                ruleNotifyAfterClass = s.ruleNotifyAfterClass ?: false,
                 quietHoursEnabled = s.quietHoursEnabled ?: false,
                 quietHoursStartHour = (s.quietHoursStartHour ?: 22).coerceIn(0, 23),
                 quietHoursStartMinute = (s.quietHoursStartMinute ?: 0).coerceIn(0, 59),

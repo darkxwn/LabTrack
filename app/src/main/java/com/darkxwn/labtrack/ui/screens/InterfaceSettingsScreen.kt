@@ -2,7 +2,6 @@ package com.darkxwn.labtrack.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,7 +10,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -19,9 +18,15 @@ import androidx.compose.ui.unit.dp
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.logic.ProgressStats
 import com.darkxwn.labtrack.domain.model.AppSettings
+import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
+import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
-import com.darkxwn.labtrack.ui.components.DisciplineLinearProgressBar
+import com.darkxwn.labtrack.domain.model.ScheduleSlot
+import com.darkxwn.labtrack.domain.model.WeekParity
+import com.darkxwn.labtrack.domain.model.WorkItem
+import com.darkxwn.labtrack.domain.model.WorkStatus
+import com.darkxwn.labtrack.domain.model.WorkType
 import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
 import com.darkxwn.labtrack.ui.components.OverallProgressWidgetCard
@@ -31,6 +36,7 @@ fun InterfaceSettingsScreen(
     settings: AppSettings,
     stats: ProgressStats,
     disciplineCount: Int,
+    sampleDiscipline: DisciplineWithWorks? = null,
     onProgressDefenseModeChange: (ProgressDefenseDisplayMode) -> Unit,
     onDisciplineProgressBarModeChange: (DisciplineProgressBarMode) -> Unit,
     onNavigateBack: () -> Unit,
@@ -45,6 +51,29 @@ fun InterfaceSettingsScreen(
     )
     val previewDisciplineCount = if (stats.total > 0) disciplineCount else 3
 
+    val sampleTitle = stringResource(R.string.interface_preview_sample_subject)
+    val sampleTeachers = stringResource(R.string.interface_preview_sample_teachers)
+    val courseworkTitle = stringResource(R.string.work_prefix_coursework)
+    val previewCardItem = remember(sampleDiscipline, sampleTitle, sampleTeachers, courseworkTitle) {
+        sampleDiscipline ?: DisciplineWithWorks(
+            discipline = Discipline(
+                id = -1L,
+                name = sampleTitle,
+                teacher = sampleTeachers.replace('|', '\n'),
+                schedule = listOf(ScheduleSlot(weekParity = WeekParity.UPPER, dayOfWeek = 1, pairNumber = 2))
+            ),
+            works = listOf(
+                WorkItem(id = 1, type = WorkType.LAB, title = "1", orderIndex = 0, status = WorkStatus.SUBMITTED),
+                WorkItem(id = 2, type = WorkType.LAB, title = "2", orderIndex = 1, status = WorkStatus.SUBMITTED),
+                WorkItem(id = 3, type = WorkType.LAB, title = "3", orderIndex = 2, status = WorkStatus.READY_TO_DEFEND),
+                WorkItem(id = 4, type = WorkType.LAB, title = "4", orderIndex = 3, status = WorkStatus.NOT_SUBMITTED),
+                WorkItem(id = 5, type = WorkType.LAB, title = "5", orderIndex = 4, status = WorkStatus.SUBMITTED),
+                WorkItem(id = 6, type = WorkType.LAB, title = "6", orderIndex = 5, status = WorkStatus.NOT_SUBMITTED),
+                WorkItem(id = 7, type = WorkType.COURSEWORK, title = courseworkTitle, orderIndex = 6, status = WorkStatus.NOT_SUBMITTED)
+            )
+        )
+    }
+
     LabTrackSubmenuScreen(
         title = stringResource(R.string.settings_interface),
         liquidGlassLevel = settings.liquidGlassLevel,
@@ -55,6 +84,7 @@ fun InterfaceSettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // 1. Home progress widget: title -> live preview -> parameters card
             Text(
                 text = stringResource(R.string.interface_section_home_progress),
                 style = MaterialTheme.typography.titleSmall,
@@ -94,11 +124,21 @@ fun InterfaceSettingsScreen(
                 }
             }
 
+            // 2. Discipline card: title -> live real DisciplineCard preview -> parameters card
             Text(
-                text = stringResource(R.string.interface_section_discipline_bar),
+                text = stringResource(R.string.interface_section_discipline_card),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
+            )
+
+            DisciplineCard(
+                item = previewCardItem,
+                language = settings.language,
+                progressBarMode = settings.disciplineProgressBarMode,
+                classScheduleEnabled = settings.classScheduleEnabled,
+                classPairTimes = settings.classPairTimes,
+                onClick = {}
             )
 
             Card(
@@ -108,32 +148,13 @@ fun InterfaceSettingsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stringResource(R.string.interface_preview_sample_subject),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "50%",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    DisciplineLinearProgressBar(
-                        submitted = 4,
-                        ready = 2,
-                        total = 8,
-                        mode = settings.disciplineProgressBarMode,
-                        height = 9.dp
+                    Text(
+                        text = stringResource(R.string.interface_bar_mode_label),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
                     )
                     LabTrackSegmentedControl(
                         options = listOf(

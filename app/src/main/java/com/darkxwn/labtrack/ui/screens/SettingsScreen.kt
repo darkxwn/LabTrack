@@ -52,6 +52,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -90,6 +91,7 @@ import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.backup.ImportMode
 import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.AppSettings
+import com.darkxwn.labtrack.domain.model.NewSemesterResetOptions
 import com.darkxwn.labtrack.ui.components.LabTrackDropdownCapsule
 import com.darkxwn.labtrack.ui.components.LabTrackDropdownOption
 import com.darkxwn.labtrack.ui.components.resolveSystemLanguageTag
@@ -113,7 +115,7 @@ fun SettingsScreen(
     onImportClick: () -> Unit,
     onConfirmImport: (ImportMode) -> Unit,
     onDismissImportDialog: () -> Unit,
-    onNewSemesterReset: () -> Unit,
+    onNewSemesterReset: (NewSemesterResetOptions) -> Unit,
     onOpenDisclaimer: () -> Unit,
     onOpenAbout: () -> Unit,
     bottomBarClearance: Dp = 0.dp,
@@ -412,9 +414,9 @@ fun SettingsScreen(
             step = resetConfirmStep,
             onStepChange = { resetConfirmStep = it },
             onDismiss = { resetConfirmStep = 0 },
-            onConfirmed = {
+            onConfirmed = { options ->
                 resetConfirmStep = 0
-                onNewSemesterReset()
+                onNewSemesterReset(options)
             }
         )
     }
@@ -426,11 +428,12 @@ private fun NewSemesterResetBottomSheet(
     step: Int,
     onStepChange: (Int) -> Unit,
     onDismiss: () -> Unit,
-    onConfirmed: () -> Unit
+    onConfirmed: (NewSemesterResetOptions) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val confirmWord = stringResource(R.string.new_semester_confirm_word)
     var typedWord by remember { mutableStateOf("") }
+    var resetOptions by remember { mutableStateOf(NewSemesterResetOptions()) }
     val isWordMatched = typedWord.trim().equals(confirmWord, ignoreCase = true)
 
     ModalBottomSheet(
@@ -537,20 +540,38 @@ private fun NewSemesterResetBottomSheet(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                ResetImpactRow(
+                                ResetCheckboxRow(
+                                    checked = resetOptions.resetDisciplinesAndWorks,
                                     icon = Icons.Rounded.MenuBook,
-                                    text = stringResource(R.string.new_semester_item_disciplines)
+                                    text = stringResource(R.string.new_semester_item_disciplines),
+                                    onToggle = {
+                                        resetOptions = resetOptions.copy(
+                                            resetDisciplinesAndWorks = !resetOptions.resetDisciplinesAndWorks
+                                        )
+                                    }
                                 )
-                                ResetImpactRow(
-                                    icon = Icons.Rounded.Assignment,
-                                    text = stringResource(R.string.new_semester_item_works)
+                                ResetCheckboxRow(
+                                    checked = resetOptions.resetSchedule,
+                                    icon = Icons.Rounded.Schedule,
+                                    text = stringResource(R.string.new_semester_item_schedule),
+                                    onToggle = {
+                                        resetOptions = resetOptions.copy(
+                                            resetSchedule = !resetOptions.resetSchedule
+                                        )
+                                    }
                                 )
-                                ResetImpactRow(
+                                ResetCheckboxRow(
+                                    checked = resetOptions.resetTeachers,
                                     icon = Icons.Rounded.Person,
-                                    text = stringResource(R.string.new_semester_item_teachers)
+                                    text = stringResource(R.string.new_semester_item_teachers),
+                                    onToggle = {
+                                        resetOptions = resetOptions.copy(
+                                            resetTeachers = !resetOptions.resetTeachers
+                                        )
+                                    }
                                 )
                             }
                         }
@@ -602,6 +623,7 @@ private fun NewSemesterResetBottomSheet(
                                     typedWord = ""
                                     onStepChange(2)
                                 },
+                                enabled = resetOptions.hasAnySelected,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.error,
                                     contentColor = MaterialTheme.colorScheme.onError
@@ -654,7 +676,7 @@ private fun NewSemesterResetBottomSheet(
                                 )
                             }
                             Button(
-                                onClick = onConfirmed,
+                                onClick = { onConfirmed(resetOptions) },
                                 enabled = isWordMatched,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.error,
@@ -679,33 +701,48 @@ private fun NewSemesterResetBottomSheet(
 }
 
 @Composable
-private fun ResetImpactRow(
+private fun ResetCheckboxRow(
+    checked: Boolean,
     icon: ImageVector,
-    text: String
+    text: String,
+    onToggle: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Checkbox, onClick = onToggle)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = { onToggle() }
+        )
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(30.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)),
+                .background(
+                    if (checked) MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
+                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(18.dp)
+                tint = if (checked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
             )
         }
+        Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            fontWeight = if (checked) FontWeight.Medium else FontWeight.Normal,
+            color = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

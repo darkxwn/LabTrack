@@ -3,6 +3,8 @@ package com.darkxwn.labtrack.domain.logic
 import com.darkxwn.labtrack.domain.model.AppSettings
 import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
+import com.darkxwn.labtrack.domain.model.NotificationTimeMode
+import com.darkxwn.labtrack.domain.model.NotifyTimeDefaults
 import com.darkxwn.labtrack.domain.model.ScheduleSlot
 import com.darkxwn.labtrack.domain.model.WeekParity
 import com.darkxwn.labtrack.domain.model.WorkItem
@@ -136,14 +138,13 @@ object LabTrackReminderPlanner {
         zone: ZoneId = ZoneId.systemDefault(),
         horizonDays: Int = 14
     ): List<ScheduledClassNotification> {
-        if (!settings.remindDayBeforeClass && !settings.remindDayOfClass) return emptyList()
-
         val nowDateTime = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(nowMillis), zone)
         val today = nowDateTime.toLocalDate()
-        val baseTime = LocalTime.of(
-            settings.defaultNotifyHour.coerceIn(0, 23),
-            settings.defaultNotifyMinute.coerceIn(0, 59)
+        val daysBeforeMax = settings.notifyDaysBefore.coerceIn(
+            NotifyTimeDefaults.MIN_DAYS_BEFORE,
+            NotifyTimeDefaults.MAX_DAYS_BEFORE
         )
+        val pairByNumber = settings.classPairTimes.associateBy { it.number }
         val result = mutableListOf<ScheduledClassNotification>()
 
         for (dayOffset in 0..horizonDays) {
@@ -157,34 +158,46 @@ object LabTrackReminderPlanner {
             for (item in matching) {
                 if (item.pendingCount <= 0) continue
 
-                val offsets = buildList {
-                    if (settings.remindDayOfClass) add(0)
-                    if (settings.remindDayBeforeClass) add(1)
-                }
+                val matchingSlots = WeekParityCalculator.matchingSlotsForDate(
+                    schedule = item.discipline.schedule,
+                    date = classDate,
+                    anchorEpochDay = settings.weekParityAnchorEpochDay,
+                    anchorParity = settings.weekParityAnchor
+                )
 
-                for (daysBefore in offsets) {
+                for (daysBefore in 0..daysBeforeMax) {
                     val notifyDate = classDate.minusDays(daysBefore.toLong())
-                    val rawDateTime = LocalDateTime.of(notifyDate, baseTime)
-                    val adjusted = NotificationScheduleCalculator.adjustForQuietHours(rawDateTime, settings)
-                    val triggerMillis = adjusted.atZone(zone).toInstant().toEpochMilli()
-                    if (triggerMillis <= nowMillis + 5_000L) continue
-
-                    val requestCode = stableRequestCode(
-                        disciplineId = item.discipline.id,
-                        classEpochDay = classDate.toEpochDay(),
-                        daysBefore = daysBefore
-                    )
-                    result += ScheduledClassNotification(
-                        requestCode = requestCode,
-                        disciplineId = item.discipline.id,
-                        disciplineName = item.discipline.name,
-                        classDateEpochDay = classDate.toEpochDay(),
+                    val times = resolveTimesForDay(
+                        settings = settings,
                         daysBefore = daysBefore,
-                        pendingCount = item.pendingCount,
-                        readyCount = item.readyCount,
-                        notSubmittedCount = item.notSubmittedCount,
-                        triggerAtMillis = triggerMillis
+                        matchingSlots = matchingSlots,
+                        pairByNumber = pairByNumber
                     )
+
+                    times.forEachIndexed { timeIndex, localTime ->
+                        val rawDateTime = LocalDateTime.of(notifyDate, localTime)
+                        val adjusted = NotificationScheduleCalculator.adjustForQuietHours(rawDateTime, settings)
+                        val triggerMillis = adjusted.atZone(zone).toInstant().toEpochMilli()
+                        if (triggerMillis <= nowMillis + 5_000L) return@forEachIndexed
+
+                        val requestCode = stableRequestCode(
+                            disciplineId = item.discipline.id,
+                            classEpochDay = classDate.toEpochDay(),
+                            daysBefore = daysBefore,
+                            timeIndex = timeIndex
+                        )
+                        result += ScheduledClassNotification(
+                            requestCode = requestCode,
+                            disciplineId = item.discipline.id,
+                            disciplineName = item.discipline.name,
+                            classDateEpochDay = classDate.toEpochDay(),
+                            daysBefore = daysBefore,
+                            pendingCount = item.pendingCount,
+                            readyCount = item.readyCount,
+                            notSubmittedCount = item.notSubmittedCount,
+                            triggerAtMillis = triggerMillis
+                        )
+                    }
                 }
             }
         }
@@ -192,11 +205,78 @@ object LabTrackReminderPlanner {
         return result.sortedBy { it.triggerAtMillis }
     }
 
-    private fun stableRequestCode(disciplineId: Long, classEpochDay: Long, daysBefore: Int): Int {
+    private fun resolveTimesForDay(
+        settings: AppSettings,
+        daysBefore: Int,
+        matchingSlots: List<ScheduleSlot>,
+        pairByNumber: Map<Int, com.darkxwn.labtrack.domain.model.PairTimeSlot>
+    ): List<LocalTime> {
+        val raw = mutableListOf<LocalTime>()
+        when (settings.notificationTimeMode) {
+            NotificationTimeMode.MANUAL -> {
+                val count = settings.manualNotifyCount.coerceIn(
+                    NotifyTimeDefaults.MIN_MANUAL_COUNT,
+                    NotifyTimeDefaults.MAX_MANUAL_COUNT
+                )
+                settings.manualNotifyTimes.take(count).forEach { nt ->
+                    raw += LocalTime.of(nt.hour.coerceIn(0, 23), nt.minute.coerceIn(0, 59))
+                }
+            }
+            NotificationTimeMode.RULES -> {
+                if (settings.ruleNotifyMorning) {
+                    raw += LocalTime.of(
+                        settings.ruleNotifyMorningHour.coerceIn(0, 23),
+                        settings.ruleNotifyMorningMinute.coerceIn(0, 59)
+                    )
+                }
+                if (settings.ruleNotifyEvening) {
+                    raw += LocalTime.of(
+                        settings.ruleNotifyEveningHour.coerceIn(0, 23),
+                        settings.ruleNotifyEveningMinute.coerceIn(0, 59)
+                    )
+                }
+                if (daysBefore == 0) {
+                    val firstPair = matchingSlots
+                        .mapNotNull { it.pairNumber }
+                        .mapNotNull { pairByNumber[it] }
+                        .minByOrNull { it.startMinutes }
+                    val lastPair = matchingSlots
+                        .mapNotNull { it.pairNumber }
+                        .mapNotNull { pairByNumber[it] }
+                        .maxByOrNull { it.endMinutes }
+                    if (settings.ruleNotifyBeforeClass) {
+                        val minutes = if (settings.classScheduleEnabled && firstPair != null) {
+                            (firstPair.startMinutes - 30).coerceIn(0, 1439)
+                        } else {
+                            8 * 60 + 30
+                        }
+                        raw += LocalTime.of(minutes / 60, minutes % 60)
+                    }
+                    if (settings.ruleNotifyAfterClass) {
+                        val minutes = if (settings.classScheduleEnabled && lastPair != null) {
+                            (lastPair.endMinutes + 15).coerceIn(0, 1439)
+                        } else {
+                            16 * 60 + 0
+                        }
+                        raw += LocalTime.of(minutes / 60, minutes % 60)
+                    }
+                }
+            }
+        }
+        return raw.distinct().sorted()
+    }
+
+    private fun stableRequestCode(
+        disciplineId: Long,
+        classEpochDay: Long,
+        daysBefore: Int,
+        timeIndex: Int
+    ): Int {
         var h = 17
         h = 31 * h + disciplineId.hashCode()
         h = 31 * h + classEpochDay.hashCode()
         h = 31 * h + daysBefore
+        h = 31 * h + timeIndex
         return (h and 0x7FFFFFFF).coerceAtLeast(1)
     }
 }

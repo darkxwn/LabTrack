@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
+import com.darkxwn.labtrack.domain.model.DisciplineTeachersCodec
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.WorkStatus
@@ -235,13 +236,14 @@ fun DisciplinesScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DisciplineCard(
+fun DisciplineCard(
     item: DisciplineWithWorks,
     language: AppLanguage,
     progressBarMode: DisciplineProgressBarMode,
     classScheduleEnabled: Boolean,
     classPairTimes: List<PairTimeSlot>,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val discipline = item.discipline
     val isDone = item.isAllDone
@@ -255,7 +257,9 @@ private fun DisciplineCard(
     val barSubmitted = barWorks.count { it.status == WorkStatus.SUBMITTED }
     val barReady = barWorks.count { it.status == WorkStatus.READY_TO_DEFEND }
 
-    val progressPct = if (item.totalCount == 0) 0 else (item.submittedCount * 100) / item.totalCount
+    val teachersSummary = remember(discipline.teacher) {
+        DisciplineTeachersCodec.formatCardSummary(discipline.teacher, maxCount = 2, separator = " · ")
+    }
 
     val cardContainerColor = if (isDone) {
         submittedColors.second
@@ -270,7 +274,7 @@ private fun DisciplineCard(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = cardContainerColor),
         shape = RoundedCornerShape(22.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
@@ -291,9 +295,9 @@ private fun DisciplineCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (discipline.teacher.isNotBlank()) {
+                    if (teachersSummary.isNotBlank()) {
                         Text(
-                            text = discipline.teacher,
+                            text = teachersSummary,
                             style = MaterialTheme.typography.bodySmall,
                             color = subtextColor,
                             maxLines = 1,
@@ -311,7 +315,7 @@ private fun DisciplineCard(
                     }
                 ) {
                     Text(
-                        text = "$progressPct%",
+                        text = "$barSubmitted / $barTotal",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = if (isDone) submittedColors.third else MaterialTheme.colorScheme.onPrimaryContainer,
@@ -336,17 +340,12 @@ private fun DisciplineCard(
                     }
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.discipline_progress_short, barSubmitted, barTotal),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = subtextColor
-                    )
-                    if (barReady > 0) {
+                if (barReady > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
+                    ) {
                         Surface(
                             shape = RoundedCornerShape(100.dp),
                             color = readyColors.second

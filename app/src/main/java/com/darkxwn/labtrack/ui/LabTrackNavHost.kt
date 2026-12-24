@@ -117,6 +117,7 @@ import com.darkxwn.labtrack.domain.model.BottomBarAnimationStyle
 import com.darkxwn.labtrack.domain.model.BottomBarStyle
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
 import com.darkxwn.labtrack.domain.model.ScreenAnimationStyle
+import com.darkxwn.labtrack.notifications.NotificationHelper
 import com.darkxwn.labtrack.ui.components.LiquidGlassContainer
 import com.darkxwn.labtrack.ui.components.LocalHazeState
 import com.darkxwn.labtrack.ui.screens.AboutScreen
@@ -397,7 +398,7 @@ fun LabTrackAppScreen(
                                         }
                                     },
                                     onDismissImportDialog = { pendingImportJson = null },
-                                    onNewSemesterReset = { viewModel.performNewSemesterReset() },
+                                    onNewSemesterReset = { options -> viewModel.performNewSemesterReset(options) },
                                     onOpenDisclaimer = { navController.navigate(SettingsRoutes.DISCLAIMER) },
                                     onOpenAbout = { navController.navigate(SettingsRoutes.ABOUT) },
                                     bottomBarClearance = floatingClearance
@@ -429,10 +430,13 @@ fun LabTrackAppScreen(
                             }
 
                             composable(SettingsRoutes.INTERFACE) {
+                                val sampleDiscipline = uiState.disciplines.firstOrNull { !it.isAllDone }
+                                    ?: uiState.disciplines.firstOrNull()
                                 InterfaceSettingsScreen(
                                     settings = settings,
                                     stats = uiState.progressStats,
                                     disciplineCount = uiState.disciplines.size,
+                                    sampleDiscipline = sampleDiscipline,
                                     onProgressDefenseModeChange = { viewModel.setProgressDefenseDisplayMode(it) },
                                     onDisciplineProgressBarModeChange = { viewModel.setDisciplineProgressBarMode(it) },
                                     onNavigateBack = { navController.popBackStack() }
@@ -465,13 +469,31 @@ fun LabTrackAppScreen(
                             composable(SettingsRoutes.NOTIFICATION_RULES) {
                                 NotificationRulesScreen(
                                     settings = settings,
-                                    onDefaultNotifyTimeChange = { h, m -> viewModel.setDefaultNotifyTime(h, m) },
-                                    onRemindDayBeforeChange = { viewModel.setRemindDayBeforeClass(it) },
-                                    onRemindDayOfChange = { viewModel.setRemindDayOfClass(it) },
+                                    onNotifyDaysBeforeChange = { viewModel.setNotifyDaysBefore(it) },
+                                    onNotificationTimeModeChange = { viewModel.setNotificationTimeMode(it) },
+                                    onManualNotifyCountChange = { viewModel.setManualNotifyCount(it) },
+                                    onManualNotifyTimeChange = { idx, time -> viewModel.setManualNotifyTime(idx, time) },
+                                    onRuleNotifyMorningChange = { viewModel.setRuleNotifyMorning(it) },
+                                    onRuleNotifyMorningTimeChange = { h, m -> viewModel.setRuleNotifyMorningTime(h, m) },
+                                    onRuleNotifyEveningChange = { viewModel.setRuleNotifyEvening(it) },
+                                    onRuleNotifyEveningTimeChange = { h, m -> viewModel.setRuleNotifyEveningTime(h, m) },
+                                    onRuleNotifyBeforeClassChange = { viewModel.setRuleNotifyBeforeClass(it) },
+                                    onRuleNotifyAfterClassChange = { viewModel.setRuleNotifyAfterClass(it) },
                                     onQuietHoursEnabledChange = { viewModel.setQuietHoursEnabled(it) },
                                     onQuietHoursRangeChange = { sh, sm, eh, em -> viewModel.setQuietHoursRange(sh, sm, eh, em) },
                                     onQuietHoursBehaviorChange = { viewModel.setQuietHoursBehavior(it) },
                                     onQuietHoursOffsetMinutesChange = { viewModel.setQuietHoursOffsetMinutes(it) },
+                                    onTestNotificationClick = {
+                                        val sent = NotificationHelper.showSampleNotification(context)
+                                        if (!sent) {
+                                            requestNotifications()
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(R.string.notification_test_permission_hint)
+                                                )
+                                            }
+                                        }
+                                    },
                                     onNavigateBack = { navController.popBackStack() }
                                 )
                             }

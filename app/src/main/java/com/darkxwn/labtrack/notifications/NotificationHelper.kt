@@ -57,10 +57,10 @@ object NotificationHelper {
         if (!hasNotificationPermission(context)) return
         ensureChannel(context)
 
-        val title = if (daysBefore == 0) {
-            context.getString(R.string.notification_title_today, disciplineName)
-        } else {
-            context.getString(R.string.notification_title_tomorrow, disciplineName)
+        val title = when {
+            daysBefore <= 0 -> context.getString(R.string.notification_title_today, disciplineName)
+            daysBefore == 1 -> context.getString(R.string.notification_title_tomorrow, disciplineName)
+            else -> context.getString(R.string.notification_title_in_days, disciplineName, daysBefore)
         }
 
         val body = buildString {
@@ -100,5 +100,45 @@ object NotificationHelper {
         }
     }
 
+    fun showSampleNotification(context: Context): Boolean {
+        if (!hasNotificationPermission(context)) return false
+        ensureChannel(context)
+
+        val title = context.getString(
+            R.string.notification_title_tomorrow,
+            context.getString(R.string.interface_preview_sample_subject)
+        )
+        val body = listOf(
+            context.getString(R.string.notification_body_not_submitted, 2),
+            context.getString(R.string.notification_body_ready, 1)
+        ).joinToString(" • ")
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            SAMPLE_NOTIFICATION_ID,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(contentIntent)
+            .build()
+
+        runCatching {
+            NotificationManagerCompat.from(context).notify(SAMPLE_NOTIFICATION_ID, notification)
+        }
+        return true
+    }
+
     const val EXTRA_OPEN_DISCIPLINE_ID = "extra_open_discipline_id"
+    private const val SAMPLE_NOTIFICATION_ID = 900_001
 }

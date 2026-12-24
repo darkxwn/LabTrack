@@ -75,6 +75,7 @@ import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.BaseAccentColor
 import com.darkxwn.labtrack.domain.model.Discipline
+import com.darkxwn.labtrack.domain.model.DisciplineTeachersCodec
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
 import com.darkxwn.labtrack.domain.model.PairTimeSlot
@@ -86,6 +87,7 @@ import com.darkxwn.labtrack.domain.model.WorkType
 import com.darkxwn.labtrack.ui.components.CircularGlassIconButton
 import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
+import com.darkxwn.labtrack.ui.components.TeachersMetaBlock
 import com.darkxwn.labtrack.ui.components.dayOfWeekShortLabel
 import com.darkxwn.labtrack.ui.components.scheduleSlotText
 import com.darkxwn.labtrack.ui.components.statusColors
@@ -115,9 +117,8 @@ fun DisciplineEditScreen(
     val isEditing = disciplineId > 0L
     var existingDiscipline by remember { mutableStateOf<Discipline?>(null) }
     var name by remember { mutableStateOf("") }
-    var teacher by remember { mutableStateOf("") }
+    var selectedTeachers by remember { mutableStateOf<List<String>>(emptyList()) }
     var note by remember { mutableStateOf("") }
-    var showTeacherField by remember { mutableStateOf(false) }
     var showNoteField by remember { mutableStateOf(false) }
     val schedule = remember { mutableStateListOf<ScheduleSlot>() }
     var showNameError by remember { mutableStateOf(false) }
@@ -142,9 +143,8 @@ fun DisciplineEditScreen(
             if (loaded != null) {
                 existingDiscipline = loaded
                 name = loaded.name
-                teacher = loaded.teacher
+                selectedTeachers = loaded.teachersList
                 note = loaded.note
-                showTeacherField = loaded.teacher.isNotBlank()
                 showNoteField = loaded.note.isNotBlank()
                 schedule.clear()
                 schedule.addAll(loaded.schedule)
@@ -182,7 +182,7 @@ fun DisciplineEditScreen(
                     val savedDiscipline = base.copy(
                         id = if (isEditing) disciplineId else 0L,
                         name = trimmed,
-                        teacher = if (showTeacherField) teacher.trim() else "",
+                        teacher = DisciplineTeachersCodec.encode(selectedTeachers),
                         note = if (showNoteField) note.trim() else "",
                         schedule = schedule.toList()
                     )
@@ -257,21 +257,11 @@ fun DisciplineEditScreen(
                 }
             }
 
-            // Separate expandable Teacher block
-            EditorExpandableFieldButton(
-                expanded = showTeacherField,
-                value = teacher,
-                icon = Icons.Rounded.Person,
-                buttonLabel = stringResource(R.string.action_add_teacher),
-                fieldLabel = stringResource(R.string.field_teacher_label),
-                singleLine = true,
-                suggestions = savedTeachers,
-                onExpand = { showTeacherField = true },
-                onValueChange = { teacher = it },
-                onCollapse = {
-                    teacher = ""
-                    showTeacherField = false
-                }
+            // Separate Teachers block (dropdown list + bottom protruding add tab)
+            TeachersMetaBlock(
+                selectedTeachers = selectedTeachers,
+                savedTeachers = savedTeachers,
+                onTeachersChange = { selectedTeachers = it }
             )
 
             // Separate expandable Note block
@@ -702,78 +692,44 @@ private fun PairNumberSegmentedControl(
     modifier: Modifier = Modifier
 ) {
     val options: List<Int?> = listOf(null) + pairNumbers
-    val targetIndex = options.indexOf(selected).coerceAtLeast(0)
-    val animatedIndex by animateFloatAsState(
-        targetValue = targetIndex.toFloat(),
-        animationSpec = spring(stiffness = 380f, dampingRatio = 0.88f),
-        label = "pairSegmentedIndex"
-    )
-    val pillColor = MaterialTheme.colorScheme.primary
-    val outerShape = RoundedCornerShape(100.dp)
+    val shape = RoundedCornerShape(10.dp)
 
-    Surface(
+    Row(
         modifier = modifier.fillMaxWidth(),
-        shape = outerShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-        )
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(3.dp)
-                .height(IntrinsicSize.Min)
-                .drawBehind {
-                    val segmentWidth = size.width / options.size
-                    val corner = size.height / 2f
-                    drawRoundRect(
-                        color = pillColor,
-                        topLeft = Offset(x = segmentWidth * animatedIndex, y = 0f),
-                        size = Size(width = segmentWidth, height = size.height),
-                        cornerRadius = CornerRadius(corner, corner)
+        options.forEach { number ->
+            val isSelected = selected == number
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(38.dp)
+                    .clip(shape)
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceContainerHigh
                     )
-                }
-        ) {
-            options.forEach { number ->
-                val isSelected = selected == number
-                val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-                    label = "pairSegmentColor"
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(outerShape)
-                        .semantics { this.selected = isSelected }
-                        .clickable(role = Role.Tab) { onSelect(number) }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (number == null) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.editor_pair_none),
-                            tint = contentColor,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    } else {
-                        Text(
-                            text = number.toString(),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = contentColor,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                    .semantics { this.selected = isSelected }
+                    .clickable(role = Role.Tab) { onSelect(number) },
+                contentAlignment = Alignment.Center
+            ) {
+                if (number == null) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.editor_pair_none),
+                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                } else {
+                    Text(
+                        text = number.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip
+                    )
                 }
             }
         }

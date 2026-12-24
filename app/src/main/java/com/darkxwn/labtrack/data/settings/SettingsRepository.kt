@@ -21,6 +21,9 @@ import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.FontScaleRange
 import com.darkxwn.labtrack.domain.model.LabTrackConstants
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
+import com.darkxwn.labtrack.domain.model.NotificationTimeMode
+import com.darkxwn.labtrack.domain.model.NotifyTime
+import com.darkxwn.labtrack.domain.model.NotifyTimeDefaults
 import com.darkxwn.labtrack.domain.model.PairTimeDefaults
 import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.PaletteStyle
@@ -66,6 +69,18 @@ class SettingsRepository(private val context: Context) {
         val DEFAULT_NOTIFY_MINUTE = intPreferencesKey("default_notify_minute")
         val REMIND_DAY_BEFORE_CLASS = booleanPreferencesKey("remind_day_before_class")
         val REMIND_DAY_OF_CLASS = booleanPreferencesKey("remind_day_of_class")
+        val NOTIFY_DAYS_BEFORE = intPreferencesKey("notify_days_before")
+        val NOTIFICATION_TIME_MODE = stringPreferencesKey("notification_time_mode")
+        val MANUAL_NOTIFY_COUNT = intPreferencesKey("manual_notify_count")
+        val MANUAL_NOTIFY_TIMES = stringPreferencesKey("manual_notify_times")
+        val RULE_NOTIFY_MORNING = booleanPreferencesKey("rule_notify_morning")
+        val RULE_NOTIFY_MORNING_HOUR = intPreferencesKey("rule_notify_morning_hour")
+        val RULE_NOTIFY_MORNING_MINUTE = intPreferencesKey("rule_notify_morning_minute")
+        val RULE_NOTIFY_EVENING = booleanPreferencesKey("rule_notify_evening")
+        val RULE_NOTIFY_EVENING_HOUR = intPreferencesKey("rule_notify_evening_hour")
+        val RULE_NOTIFY_EVENING_MINUTE = intPreferencesKey("rule_notify_evening_minute")
+        val RULE_NOTIFY_BEFORE_CLASS = booleanPreferencesKey("rule_notify_before_class")
+        val RULE_NOTIFY_AFTER_CLASS = booleanPreferencesKey("rule_notify_after_class")
         val QUIET_HOURS_ENABLED = booleanPreferencesKey("quiet_hours_enabled")
         val QUIET_HOURS_START_HOUR = intPreferencesKey("quiet_hours_start_hour")
         val QUIET_HOURS_START_MINUTE = intPreferencesKey("quiet_hours_start_minute")
@@ -109,6 +124,20 @@ class SettingsRepository(private val context: Context) {
             defaultNotifyMinute = (prefs[Keys.DEFAULT_NOTIFY_MINUTE] ?: LabTrackConstants.DEFAULT_NOTIFY_MINUTE).coerceIn(0, 59),
             remindDayBeforeClass = prefs[Keys.REMIND_DAY_BEFORE_CLASS] ?: true,
             remindDayOfClass = prefs[Keys.REMIND_DAY_OF_CLASS] ?: false,
+            notifyDaysBefore = (prefs[Keys.NOTIFY_DAYS_BEFORE] ?: if (prefs[Keys.REMIND_DAY_BEFORE_CLASS] == false) 0 else 1)
+                .coerceIn(NotifyTimeDefaults.MIN_DAYS_BEFORE, NotifyTimeDefaults.MAX_DAYS_BEFORE),
+            notificationTimeMode = NotificationTimeMode.fromRaw(prefs[Keys.NOTIFICATION_TIME_MODE]),
+            manualNotifyCount = (prefs[Keys.MANUAL_NOTIFY_COUNT] ?: 1)
+                .coerceIn(NotifyTimeDefaults.MIN_MANUAL_COUNT, NotifyTimeDefaults.MAX_MANUAL_COUNT),
+            manualNotifyTimes = NotifyTimeDefaults.decode(prefs[Keys.MANUAL_NOTIFY_TIMES]),
+            ruleNotifyMorning = prefs[Keys.RULE_NOTIFY_MORNING] ?: false,
+            ruleNotifyMorningHour = (prefs[Keys.RULE_NOTIFY_MORNING_HOUR] ?: 8).coerceIn(0, 23),
+            ruleNotifyMorningMinute = (prefs[Keys.RULE_NOTIFY_MORNING_MINUTE] ?: 0).coerceIn(0, 59),
+            ruleNotifyEvening = prefs[Keys.RULE_NOTIFY_EVENING] ?: true,
+            ruleNotifyEveningHour = (prefs[Keys.RULE_NOTIFY_EVENING_HOUR] ?: (prefs[Keys.DEFAULT_NOTIFY_HOUR] ?: 18)).coerceIn(0, 23),
+            ruleNotifyEveningMinute = (prefs[Keys.RULE_NOTIFY_EVENING_MINUTE] ?: (prefs[Keys.DEFAULT_NOTIFY_MINUTE] ?: 0)).coerceIn(0, 59),
+            ruleNotifyBeforeClass = prefs[Keys.RULE_NOTIFY_BEFORE_CLASS] ?: false,
+            ruleNotifyAfterClass = prefs[Keys.RULE_NOTIFY_AFTER_CLASS] ?: false,
             quietHoursEnabled = prefs[Keys.QUIET_HOURS_ENABLED] ?: false,
             quietHoursStartHour = (prefs[Keys.QUIET_HOURS_START_HOUR] ?: 22).coerceIn(0, 23),
             quietHoursStartMinute = (prefs[Keys.QUIET_HOURS_START_MINUTE] ?: 0).coerceIn(0, 59),
@@ -314,6 +343,67 @@ class SettingsRepository(private val context: Context) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.REMIND_DAY_OF_CLASS] = enabled }
     }
 
+    suspend fun setNotifyDaysBefore(days: Int) {
+        val clamped = days.coerceIn(NotifyTimeDefaults.MIN_DAYS_BEFORE, NotifyTimeDefaults.MAX_DAYS_BEFORE)
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.NOTIFY_DAYS_BEFORE] = clamped
+            prefs[Keys.REMIND_DAY_BEFORE_CLASS] = clamped >= 1
+            prefs[Keys.REMIND_DAY_OF_CLASS] = clamped == 0
+        }
+    }
+
+    suspend fun setNotificationTimeMode(mode: NotificationTimeMode) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.NOTIFICATION_TIME_MODE] = mode.name }
+    }
+
+    suspend fun setManualNotifyCount(count: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.MANUAL_NOTIFY_COUNT] = count.coerceIn(NotifyTimeDefaults.MIN_MANUAL_COUNT, NotifyTimeDefaults.MAX_MANUAL_COUNT)
+        }
+    }
+
+    suspend fun setManualNotifyTime(index: Int, time: NotifyTime) {
+        context.settingsDataStore.edit { prefs ->
+            val current = NotifyTimeDefaults.decode(prefs[Keys.MANUAL_NOTIFY_TIMES]).toMutableList()
+            if (index in current.indices) {
+                current[index] = time.normalized()
+                prefs[Keys.MANUAL_NOTIFY_TIMES] = NotifyTimeDefaults.encode(current)
+            }
+        }
+    }
+
+    suspend fun setRuleNotifyMorning(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.RULE_NOTIFY_MORNING] = enabled }
+    }
+
+    suspend fun setRuleNotifyMorningTime(hour: Int, minute: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.RULE_NOTIFY_MORNING_HOUR] = hour.coerceIn(0, 23)
+            prefs[Keys.RULE_NOTIFY_MORNING_MINUTE] = minute.coerceIn(0, 59)
+        }
+    }
+
+    suspend fun setRuleNotifyEvening(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.RULE_NOTIFY_EVENING] = enabled }
+    }
+
+    suspend fun setRuleNotifyEveningTime(hour: Int, minute: Int) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.RULE_NOTIFY_EVENING_HOUR] = hour.coerceIn(0, 23)
+            prefs[Keys.RULE_NOTIFY_EVENING_MINUTE] = minute.coerceIn(0, 59)
+            prefs[Keys.DEFAULT_NOTIFY_HOUR] = hour.coerceIn(0, 23)
+            prefs[Keys.DEFAULT_NOTIFY_MINUTE] = minute.coerceIn(0, 59)
+        }
+    }
+
+    suspend fun setRuleNotifyBeforeClass(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.RULE_NOTIFY_BEFORE_CLASS] = enabled }
+    }
+
+    suspend fun setRuleNotifyAfterClass(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.RULE_NOTIFY_AFTER_CLASS] = enabled }
+    }
+
     suspend fun setQuietHoursEnabled(enabled: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.QUIET_HOURS_ENABLED] = enabled }
     }
@@ -373,6 +463,18 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.DEFAULT_NOTIFY_MINUTE] = imported.defaultNotifyMinute.coerceIn(0, 59)
             prefs[Keys.REMIND_DAY_BEFORE_CLASS] = imported.remindDayBeforeClass
             prefs[Keys.REMIND_DAY_OF_CLASS] = imported.remindDayOfClass
+            prefs[Keys.NOTIFY_DAYS_BEFORE] = imported.notifyDaysBefore.coerceIn(NotifyTimeDefaults.MIN_DAYS_BEFORE, NotifyTimeDefaults.MAX_DAYS_BEFORE)
+            prefs[Keys.NOTIFICATION_TIME_MODE] = imported.notificationTimeMode.name
+            prefs[Keys.MANUAL_NOTIFY_COUNT] = imported.manualNotifyCount.coerceIn(NotifyTimeDefaults.MIN_MANUAL_COUNT, NotifyTimeDefaults.MAX_MANUAL_COUNT)
+            prefs[Keys.MANUAL_NOTIFY_TIMES] = NotifyTimeDefaults.encode(imported.manualNotifyTimes)
+            prefs[Keys.RULE_NOTIFY_MORNING] = imported.ruleNotifyMorning
+            prefs[Keys.RULE_NOTIFY_MORNING_HOUR] = imported.ruleNotifyMorningHour.coerceIn(0, 23)
+            prefs[Keys.RULE_NOTIFY_MORNING_MINUTE] = imported.ruleNotifyMorningMinute.coerceIn(0, 59)
+            prefs[Keys.RULE_NOTIFY_EVENING] = imported.ruleNotifyEvening
+            prefs[Keys.RULE_NOTIFY_EVENING_HOUR] = imported.ruleNotifyEveningHour.coerceIn(0, 23)
+            prefs[Keys.RULE_NOTIFY_EVENING_MINUTE] = imported.ruleNotifyEveningMinute.coerceIn(0, 59)
+            prefs[Keys.RULE_NOTIFY_BEFORE_CLASS] = imported.ruleNotifyBeforeClass
+            prefs[Keys.RULE_NOTIFY_AFTER_CLASS] = imported.ruleNotifyAfterClass
             prefs[Keys.QUIET_HOURS_ENABLED] = imported.quietHoursEnabled
             prefs[Keys.QUIET_HOURS_START_HOUR] = imported.quietHoursStartHour.coerceIn(0, 23)
             prefs[Keys.QUIET_HOURS_START_MINUTE] = imported.quietHoursStartMinute.coerceIn(0, 59)

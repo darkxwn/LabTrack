@@ -64,6 +64,7 @@ import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
+import com.darkxwn.labtrack.domain.model.DisciplineTeachersCodec
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
 import com.darkxwn.labtrack.domain.model.PairTimeSlot
@@ -74,6 +75,7 @@ import com.darkxwn.labtrack.ui.components.CircularGlassIconButton
 import com.darkxwn.labtrack.ui.components.DisciplineLinearProgressBar
 import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
+import com.darkxwn.labtrack.ui.components.TeachersMetaBlock
 import com.darkxwn.labtrack.ui.components.scheduleSlotText
 import com.darkxwn.labtrack.ui.components.statusColors
 import com.darkxwn.labtrack.ui.components.workStatusLabel
@@ -268,17 +270,13 @@ fun DisciplineDetailScreen(
                 }
             }
 
-            // 3. Separate Teacher block
-            ExpandableMetaBlock(
-                sectionTitle = stringResource(R.string.detail_teacher_section),
-                value = discipline.teacher,
-                icon = Icons.Rounded.Person,
-                addButtonLabel = stringResource(R.string.action_add_teacher),
-                fieldLabel = stringResource(R.string.field_teacher_label),
-                singleLine = true,
-                suggestions = savedTeachers,
-                onSaveValue = { updated ->
-                    onUpdateDisciplineMeta(discipline.copy(teacher = updated))
+            // 3. Separate Teachers block (dropdown list + bottom protruding add tab)
+            TeachersMetaBlock(
+                sectionTitle = stringResource(R.string.detail_teachers_section),
+                selectedTeachers = discipline.teachersList,
+                savedTeachers = savedTeachers,
+                onTeachersChange = { updated ->
+                    onUpdateDisciplineMeta(discipline.copy(teacher = DisciplineTeachersCodec.encode(updated)))
                 }
             )
 

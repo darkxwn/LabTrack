@@ -26,6 +26,9 @@ import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
+import com.darkxwn.labtrack.domain.model.NewSemesterResetOptions
+import com.darkxwn.labtrack.domain.model.NotificationTimeMode
+import com.darkxwn.labtrack.domain.model.NotifyTime
 import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.PaletteStyle
 import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
@@ -245,9 +248,9 @@ class LabTrackViewModel(
         viewModelScope.launch { settingsRepository.removeTeacher(name) }
     }
 
-    fun performNewSemesterReset() {
+    fun performNewSemesterReset(options: NewSemesterResetOptions) {
         viewModelScope.launch {
-            repository.performNewSemesterReset()
+            repository.performNewSemesterReset(options)
             _events.tryEmit(UiFeedbackEvent.NewSemesterResetSuccess)
         }
     }
@@ -279,6 +282,76 @@ class LabTrackViewModel(
     fun setRemindDayOfClass(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.setRemindDayOfClass(enabled)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setNotifyDaysBefore(days: Int) {
+        viewModelScope.launch {
+            settingsRepository.setNotifyDaysBefore(days)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setNotificationTimeMode(mode: NotificationTimeMode) {
+        viewModelScope.launch {
+            settingsRepository.setNotificationTimeMode(mode)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setManualNotifyCount(count: Int) {
+        viewModelScope.launch {
+            settingsRepository.setManualNotifyCount(count)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setManualNotifyTime(index: Int, time: NotifyTime) {
+        viewModelScope.launch {
+            settingsRepository.setManualNotifyTime(index, time)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setRuleNotifyMorning(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setRuleNotifyMorning(enabled)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setRuleNotifyMorningTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            settingsRepository.setRuleNotifyMorningTime(hour, minute)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setRuleNotifyEvening(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setRuleNotifyEvening(enabled)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setRuleNotifyEveningTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            settingsRepository.setRuleNotifyEveningTime(hour, minute)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setRuleNotifyBeforeClass(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setRuleNotifyBeforeClass(enabled)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setRuleNotifyAfterClass(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setRuleNotifyAfterClass(enabled)
             repository.rescheduleAllAlarms()
         }
     }

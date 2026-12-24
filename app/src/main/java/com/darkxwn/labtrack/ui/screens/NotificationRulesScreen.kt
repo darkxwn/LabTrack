@@ -1,5 +1,9 @@
 package com.darkxwn.labtrack.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,20 +13,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -45,42 +54,61 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.logic.NotificationScheduleCalculator
 import com.darkxwn.labtrack.domain.logic.TimeFormat
 import com.darkxwn.labtrack.domain.model.AppSettings
+import com.darkxwn.labtrack.domain.model.NotificationTimeMode
+import com.darkxwn.labtrack.domain.model.NotifyTime
+import com.darkxwn.labtrack.domain.model.NotifyTimeDefaults
 import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
+import com.darkxwn.labtrack.ui.components.LabTrackDropdownCapsule
+import com.darkxwn.labtrack.ui.components.LabTrackDropdownOption
 import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
 
-private enum class RuleTimePickerTarget {
-    DEFAULT_NOTIFY,
-    QUIET_START,
-    QUIET_END
+private sealed interface RuleTimePickerTarget {
+    data class ManualSlot(val index: Int) : RuleTimePickerTarget
+    data object RuleMorning : RuleTimePickerTarget
+    data object RuleEvening : RuleTimePickerTarget
+    data object QuietStart : RuleTimePickerTarget
+    data object QuietEnd : RuleTimePickerTarget
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationRulesScreen(
     settings: AppSettings,
-    onDefaultNotifyTimeChange: (Int, Int) -> Unit,
-    onRemindDayBeforeChange: (Boolean) -> Unit,
-    onRemindDayOfChange: (Boolean) -> Unit,
+    onNotifyDaysBeforeChange: (Int) -> Unit,
+    onNotificationTimeModeChange: (NotificationTimeMode) -> Unit,
+    onManualNotifyCountChange: (Int) -> Unit,
+    onManualNotifyTimeChange: (Int, NotifyTime) -> Unit,
+    onRuleNotifyMorningChange: (Boolean) -> Unit,
+    onRuleNotifyMorningTimeChange: (Int, Int) -> Unit,
+    onRuleNotifyEveningChange: (Boolean) -> Unit,
+    onRuleNotifyEveningTimeChange: (Int, Int) -> Unit,
+    onRuleNotifyBeforeClassChange: (Boolean) -> Unit,
+    onRuleNotifyAfterClassChange: (Boolean) -> Unit,
     onQuietHoursEnabledChange: (Boolean) -> Unit,
     onQuietHoursRangeChange: (Int, Int, Int, Int) -> Unit,
     onQuietHoursBehaviorChange: (QuietHoursBehavior) -> Unit,
     onQuietHoursOffsetMinutesChange: (Int) -> Unit,
+    onTestNotificationClick: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var activePicker by remember { mutableStateOf<RuleTimePickerTarget?>(null) }
     var showOffsetDialog by remember { mutableStateOf(false) }
+    var modeMenuExpanded by remember { mutableStateOf(false) }
 
     LabTrackSubmenuScreen(
         title = stringResource(R.string.settings_notification_rules),
@@ -92,43 +120,218 @@ fun NotificationRulesScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // 1. When to remind (how many days before class)
             RuleSectionTitle(stringResource(R.string.notification_when_section))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    RuleSwitchRow(
-                        icon = Icons.Rounded.Event,
-                        title = stringResource(R.string.notification_remind_day_before_title),
-                        subtitle = stringResource(R.string.notification_remind_day_before_desc),
-                        checked = settings.remindDayBeforeClass,
-                        onCheckedChange = onRemindDayBeforeChange
-                    )
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                    RuleSwitchRow(
-                        icon = Icons.Rounded.Today,
-                        title = stringResource(R.string.notification_remind_day_of_title),
-                        subtitle = stringResource(R.string.notification_remind_day_of_desc),
-                        checked = settings.remindDayOfClass,
-                        onCheckedChange = onRemindDayOfChange
+                val daysBefore = settings.notifyDaysBefore.coerceIn(
+                    NotifyTimeDefaults.MIN_DAYS_BEFORE,
+                    NotifyTimeDefaults.MAX_DAYS_BEFORE
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Event, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.notification_days_before_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = when (daysBefore) {
+                                0 -> stringResource(R.string.notification_days_before_zero_hint)
+                                1 -> stringResource(R.string.notification_days_before_one_hint)
+                                else -> stringResource(R.string.notification_days_before_many_hint, daysBefore)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    CompactStepper(
+                        value = daysBefore,
+                        min = NotifyTimeDefaults.MIN_DAYS_BEFORE,
+                        max = NotifyTimeDefaults.MAX_DAYS_BEFORE,
+                        onChange = onNotifyDaysBeforeChange
                     )
                 }
             }
 
+            // 2. Notification timing: Manual / By rules
             RuleSectionTitle(stringResource(R.string.notification_timing_section))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                RuleTimePickerRow(
-                    icon = Icons.Rounded.Schedule,
-                    title = stringResource(R.string.notification_default_time_title),
-                    subtitle = stringResource(R.string.notification_default_time_desc),
-                    hour = settings.defaultNotifyHour,
-                    minute = settings.defaultNotifyMinute,
-                    enabled = true,
-                    onClick = { activePicker = RuleTimePickerTarget.DEFAULT_NOTIFY }
-                )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    val modeOptions = listOf(
+                        LabTrackDropdownOption(
+                            value = NotificationTimeMode.MANUAL,
+                            label = stringResource(R.string.notification_mode_manual)
+                        ),
+                        LabTrackDropdownOption(
+                            value = NotificationTimeMode.RULES,
+                            label = stringResource(R.string.notification_mode_rules)
+                        )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.small)
+                            .clickable(role = Role.DropdownList) { modeMenuExpanded = true }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.notification_time_mode_label),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        LabTrackDropdownCapsule(
+                            options = modeOptions,
+                            selected = settings.notificationTimeMode,
+                            onSelect = onNotificationTimeModeChange,
+                            expanded = modeMenuExpanded,
+                            onExpandedChange = { modeMenuExpanded = it }
+                        )
+                    }
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+
+                    AnimatedContent(
+                        targetState = settings.notificationTimeMode,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "notificationTimeMode"
+                    ) { mode ->
+                        if (mode == NotificationTimeMode.MANUAL) {
+                            val manualCount = settings.manualNotifyCount.coerceIn(
+                                NotifyTimeDefaults.MIN_MANUAL_COUNT,
+                                NotifyTimeDefaults.MAX_MANUAL_COUNT
+                            )
+                            val slots = remember(settings.manualNotifyTimes, manualCount) {
+                                NotifyTimeDefaults.normalizeManualTimes(settings.manualNotifyTimes).take(manualCount)
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.add_work_count_label),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    CompactStepper(
+                                        value = manualCount,
+                                        min = NotifyTimeDefaults.MIN_MANUAL_COUNT,
+                                        max = NotifyTimeDefaults.MAX_MANUAL_COUNT,
+                                        onChange = onManualNotifyCountChange
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    slots.forEachIndexed { idx, notifyTime ->
+                                        Surface(
+                                            onClick = { activePicker = RuleTimePickerTarget.ManualSlot(idx) },
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Text(
+                                                    text = "${idx + 1}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
+                                                    maxLines = 1
+                                                )
+                                                Text(
+                                                    text = TimeFormat.formatTime(notifyTime.hour, notifyTime.minute),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Clip
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                RuleTimeSwitchRow(
+                                    icon = Icons.Rounded.WbSunny,
+                                    title = stringResource(R.string.notification_rule_morning),
+                                    hour = settings.ruleNotifyMorningHour,
+                                    minute = settings.ruleNotifyMorningMinute,
+                                    checked = settings.ruleNotifyMorning,
+                                    onCheckedChange = onRuleNotifyMorningChange,
+                                    onTimeClick = { activePicker = RuleTimePickerTarget.RuleMorning }
+                                )
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                                RuleTimeSwitchRow(
+                                    icon = Icons.Rounded.NightsStay,
+                                    title = stringResource(R.string.notification_rule_evening),
+                                    hour = settings.ruleNotifyEveningHour,
+                                    minute = settings.ruleNotifyEveningMinute,
+                                    checked = settings.ruleNotifyEvening,
+                                    onCheckedChange = onRuleNotifyEveningChange,
+                                    onTimeClick = { activePicker = RuleTimePickerTarget.RuleEvening }
+                                )
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                                RuleSwitchRow(
+                                    icon = Icons.Rounded.Schedule,
+                                    title = stringResource(R.string.notification_rule_before_class),
+                                    subtitle = stringResource(R.string.notification_rule_before_class_desc),
+                                    checked = settings.ruleNotifyBeforeClass,
+                                    onCheckedChange = onRuleNotifyBeforeClassChange
+                                )
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                                RuleSwitchRow(
+                                    icon = Icons.Rounded.Schedule,
+                                    title = stringResource(R.string.notification_rule_after_class),
+                                    subtitle = stringResource(R.string.notification_rule_after_class_desc),
+                                    checked = settings.ruleNotifyAfterClass,
+                                    onCheckedChange = onRuleNotifyAfterClassChange
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
+            // 3. Quiet hours
             RuleSectionTitle(stringResource(R.string.notification_quiet_hours_section))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -155,7 +358,7 @@ fun NotificationRulesScreen(
                             hour = settings.quietHoursStartHour,
                             minute = settings.quietHoursStartMinute,
                             enabled = settings.quietHoursEnabled,
-                            onClick = { activePicker = RuleTimePickerTarget.QUIET_START },
+                            onClick = { activePicker = RuleTimePickerTarget.QuietStart },
                             modifier = Modifier.weight(1f)
                         )
                         QuietTimeEndpointCard(
@@ -163,7 +366,7 @@ fun NotificationRulesScreen(
                             hour = settings.quietHoursEndHour,
                             minute = settings.quietHoursEndMinute,
                             enabled = settings.quietHoursEnabled,
-                            onClick = { activePicker = RuleTimePickerTarget.QUIET_END },
+                            onClick = { activePicker = RuleTimePickerTarget.QuietEnd },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -231,14 +434,39 @@ fun NotificationRulesScreen(
                     )
                 }
             }
+
+            // 4. Preview / test notification button
+            RuleSectionTitle(stringResource(R.string.notification_preview_section))
+            FilledTonalButton(
+                onClick = onTestNotificationClick,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.NotificationsActive,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.notification_test_button),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 
     activePicker?.let { target ->
         val (initialHour, initialMinute) = when (target) {
-            RuleTimePickerTarget.DEFAULT_NOTIFY -> settings.defaultNotifyHour to settings.defaultNotifyMinute
-            RuleTimePickerTarget.QUIET_START -> settings.quietHoursStartHour to settings.quietHoursStartMinute
-            RuleTimePickerTarget.QUIET_END -> settings.quietHoursEndHour to settings.quietHoursEndMinute
+            is RuleTimePickerTarget.ManualSlot -> {
+                val slot = NotifyTimeDefaults.normalizeManualTimes(settings.manualNotifyTimes)
+                    .getOrNull(target.index) ?: NotifyTime(18, 0)
+                slot.hour to slot.minute
+            }
+            RuleTimePickerTarget.RuleMorning -> settings.ruleNotifyMorningHour to settings.ruleNotifyMorningMinute
+            RuleTimePickerTarget.RuleEvening -> settings.ruleNotifyEveningHour to settings.ruleNotifyEveningMinute
+            RuleTimePickerTarget.QuietStart -> settings.quietHoursStartHour to settings.quietHoursStartMinute
+            RuleTimePickerTarget.QuietEnd -> settings.quietHoursEndHour to settings.quietHoursEndMinute
         }
         val pickerState = rememberTimePickerState(
             initialHour = initialHour.coerceIn(0, 23),
@@ -253,11 +481,15 @@ fun NotificationRulesScreen(
                 TextButton(
                     onClick = {
                         when (target) {
-                            RuleTimePickerTarget.DEFAULT_NOTIFY ->
-                                onDefaultNotifyTimeChange(pickerState.hour, pickerState.minute)
-                            RuleTimePickerTarget.QUIET_START ->
+                            is RuleTimePickerTarget.ManualSlot ->
+                                onManualNotifyTimeChange(target.index, NotifyTime(pickerState.hour, pickerState.minute))
+                            RuleTimePickerTarget.RuleMorning ->
+                                onRuleNotifyMorningTimeChange(pickerState.hour, pickerState.minute)
+                            RuleTimePickerTarget.RuleEvening ->
+                                onRuleNotifyEveningTimeChange(pickerState.hour, pickerState.minute)
+                            RuleTimePickerTarget.QuietStart ->
                                 onQuietHoursRangeChange(pickerState.hour, pickerState.minute, settings.quietHoursEndHour, settings.quietHoursEndMinute)
-                            RuleTimePickerTarget.QUIET_END ->
+                            RuleTimePickerTarget.QuietEnd ->
                                 onQuietHoursRangeChange(settings.quietHoursStartHour, settings.quietHoursStartMinute, pickerState.hour, pickerState.minute)
                         }
                         activePicker = null
@@ -288,45 +520,88 @@ fun NotificationRulesScreen(
 }
 
 @Composable
-private fun RuleSectionTitle(text: String) {
-    Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+private fun CompactStepper(
+    value: Int,
+    min: Int,
+    max: Int,
+    onChange: (Int) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        FilledTonalIconButton(
+            onClick = { if (value > min) onChange(value - 1) },
+            enabled = value > min,
+            modifier = Modifier.size(34.dp)
+        ) {
+            Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+        Text(
+            text = value.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(24.dp)
+        )
+        FilledTonalIconButton(
+            onClick = { if (value < max) onChange(value + 1) },
+            enabled = value < max,
+            modifier = Modifier.size(34.dp)
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+    }
 }
 
 @Composable
-private fun RuleTimePickerRow(
+private fun RuleTimeSwitchRow(
     icon: ImageVector,
     title: String,
-    subtitle: String,
     hour: Int,
     minute: Int,
-    enabled: Boolean,
-    onClick: () -> Unit
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onTimeClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.42f)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Surface(
+            onClick = onTimeClick,
+            enabled = checked,
+            shape = RoundedCornerShape(10.dp),
+            color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
             Text(
                 text = TimeFormat.formatTime(hour, minute),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
             )
         }
+        Spacer(modifier = Modifier.width(10.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
+}
+
+@Composable
+private fun RuleSectionTitle(text: String) {
+    Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
 }
 
 @Composable

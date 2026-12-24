@@ -10,7 +10,10 @@ import com.darkxwn.labtrack.domain.backup.ImportMode
 import com.darkxwn.labtrack.domain.backup.ImportSummary
 import com.darkxwn.labtrack.domain.model.BaseAccentColor
 import com.darkxwn.labtrack.domain.model.Discipline
+import com.darkxwn.labtrack.domain.model.DisciplineTeachersCodec
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
+import com.darkxwn.labtrack.domain.model.NewSemesterResetOptions
+import com.darkxwn.labtrack.domain.model.PairTimeDefaults
 import com.darkxwn.labtrack.domain.model.ScheduleCodec
 import com.darkxwn.labtrack.domain.model.WorkItem
 import com.darkxwn.labtrack.domain.model.WorkOrdering
@@ -100,9 +103,9 @@ class LabTrackRepository(
             }
             id
         }
-        val trimmedTeacher = discipline.teacher.trim()
-        if (trimmedTeacher.isNotEmpty()) {
-            settingsRepository.addTeacher(trimmedTeacher)
+        val teacherNames = DisciplineTeachersCodec.decode(discipline.teacher)
+        teacherNames.forEach { name ->
+            settingsRepository.addTeacher(name)
         }
         rescheduleAllAlarms()
         return savedId
@@ -115,20 +118,51 @@ class LabTrackRepository(
         val now = System.currentTimeMillis()
         database.withTransaction {
             disciplineDao.getAll().forEach { entity ->
-                if (entity.teacher.trim().equals(trimmedOld, ignoreCase = true)) {
-                    disciplineDao.update(entity.copy(teacher = trimmedNew, updatedAtEpochMillis = now))
+                val list = DisciplineTeachersCodec.decode(entity.teacher)
+                if (list.any { it.equals(trimmedOld, ignoreCase = true) }) {
+                    val updated = list.map { if (it.equals(trimmedOld, ignoreCase = true)) trimmedNew else it }
+                    disciplineDao.update(
+                        entity.copy(
+                            teacher = DisciplineTeachersCodec.encode(updated),
+                            updatedAtEpochMillis = now
+                        )
+                    )
                 }
             }
         }
         settingsRepository.renameTeacher(trimmedOld, trimmedNew)
     }
 
-    suspend fun performNewSemesterReset() {
+    suspend fun performNewSemesterReset(options: NewSemesterResetOptions) {
+        if (!options.hasAnySelected) return
+        val now = System.currentTimeMillis()
         database.withTransaction {
-            workItemDao.deleteAll()
-            disciplineDao.deleteAll()
+            if (options.resetDisciplinesAndWorks) {
+                workItemDao.deleteAll()
+                disciplineDao.deleteAll()
+            } else {
+                if (options.resetSchedule || options.resetTeachers) {
+                    disciplineDao.getAll().forEach { entity ->
+                        val nextSchedule = if (options.resetSchedule) "[]" else entity.scheduleJson
+                        val nextTeacher = if (options.resetTeachers) "" else entity.teacher
+                        disciplineDao.update(
+                            entity.copy(
+                                scheduleJson = nextSchedule,
+                                teacher = nextTeacher,
+                                updatedAtEpochMillis = now
+                            )
+                        )
+                    }
+                }
+            }
         }
-        settingsRepository.setTeachers(emptyList())
+        if (options.resetSchedule) {
+            settingsRepository.setClassScheduleEnabled(false)
+            settingsRepository.setClassPairTimes(PairTimeDefaults.DEFAULT_PAIRS)
+        }
+        if (options.resetTeachers) {
+            settingsRepository.setTeachers(emptyList())
+        }
         rescheduleAllAlarms()
     }
 

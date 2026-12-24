@@ -59,7 +59,9 @@ fun TeachersSettingsScreen(
 
     val subjectCounts = remember(teachers, disciplines) {
         teachers.associateWith { teacher ->
-            disciplines.count { it.discipline.teacher.trim().equals(teacher, ignoreCase = true) }
+            disciplines.count { item ->
+                item.discipline.teachersList.any { it.equals(teacher, ignoreCase = true) }
+            }
         }
     }
 

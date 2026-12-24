@@ -147,7 +147,10 @@ data class Discipline(
     val note: String = "",
     val createdAtEpochMillis: Long = 0L,
     val updatedAtEpochMillis: Long = 0L
-)
+) {
+    val teachersList: List<String>
+        get() = DisciplineTeachersCodec.decode(teacher)
+}
 
 data class DisciplineWithWorks(
     val discipline: Discipline,
@@ -288,6 +291,126 @@ enum class QuietHoursBehavior {
     BEFORE
 }
 
+enum class NotificationTimeMode {
+    MANUAL,
+    RULES;
+
+    companion object {
+        fun fromRaw(raw: String?): NotificationTimeMode =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: RULES
+    }
+}
+
+@Serializable
+data class NotifyTime(
+    val hour: Int = 18,
+    val minute: Int = 0
+) {
+    fun normalized(): NotifyTime = NotifyTime(
+        hour = hour.coerceIn(0, 23),
+        minute = minute.coerceIn(0, 59)
+    )
+}
+
+object NotifyTimeDefaults {
+    const val MIN_MANUAL_COUNT = 1
+    const val MAX_MANUAL_COUNT = 4
+    const val MIN_DAYS_BEFORE = 0
+    const val MAX_DAYS_BEFORE = 7
+
+    val DEFAULT_MANUAL_TIMES: List<NotifyTime> = listOf(
+        NotifyTime(18, 0),
+        NotifyTime(10, 0),
+        NotifyTime(14, 0),
+        NotifyTime(20, 0)
+    )
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun normalizeManualTimes(list: List<NotifyTime>): List<NotifyTime> {
+        val cleaned = list.map { it.normalized() }.take(MAX_MANUAL_COUNT)
+        if (cleaned.size >= MAX_MANUAL_COUNT) return cleaned
+        return cleaned + DEFAULT_MANUAL_TIMES.drop(cleaned.size)
+    }
+
+    fun encode(list: List<NotifyTime>): String =
+        runCatching { json.encodeToString(normalizeManualTimes(list)) }.getOrDefault("[]")
+
+    fun decode(raw: String?): List<NotifyTime> {
+        if (raw.isNullOrBlank()) return DEFAULT_MANUAL_TIMES
+        return runCatching { normalizeManualTimes(json.decodeFromString<List<NotifyTime>>(raw)) }
+            .getOrDefault(DEFAULT_MANUAL_TIMES)
+    }
+}
+
+data class NewSemesterResetOptions(
+    val resetDisciplinesAndWorks: Boolean = true,
+    val resetSchedule: Boolean = true,
+    val resetTeachers: Boolean = true
+) {
+    val hasAnySelected: Boolean
+        get() = resetDisciplinesAndWorks || resetSchedule || resetTeachers
+}
+
+object DisciplineTeachersCodec {
+    private const val SEPARATOR = "\n"
+
+    fun decode(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        val seen = mutableSetOf<String>()
+        val result = mutableListOf<String>()
+        raw.split(SEPARATOR).forEach { part ->
+            val trimmed = part.trim()
+            if (trimmed.isNotEmpty()) {
+                val key = trimmed.lowercase(Locale.getDefault())
+                if (seen.add(key)) result.add(trimmed)
+            }
+        }
+        return result
+    }
+
+    fun encode(list: List<String>): String {
+        val seen = mutableSetOf<String>()
+        val result = mutableListOf<String>()
+        list.forEach { part ->
+            val trimmed = part.trim()
+            if (trimmed.isNotEmpty()) {
+                val key = trimmed.lowercase(Locale.getDefault())
+                if (seen.add(key)) result.add(trimmed)
+            }
+        }
+        return result.joinToString(SEPARATOR)
+    }
+
+    /** Formats "Фамилия Имя Отчество" -> "Фамилия И.О." */
+    fun formatShortName(fullName: String): String {
+        val tokens = fullName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (tokens.isEmpty()) return ""
+        if (tokens.size == 1) return tokens[0]
+        val surname = tokens[0]
+        // Keep already-abbreviated trailing token like "И.О." intact
+        if (tokens.size == 2 && tokens[1].contains('.')) {
+            return "$surname ${tokens[1]}"
+        }
+        val initials = tokens.drop(1).take(2).joinToString("") { token ->
+            val clean = token.trimEnd('.')
+            if (clean.isEmpty()) "" else "${clean.first().uppercaseChar()}."
+        }
+        return if (initials.isEmpty()) surname else "$surname $initials"
+    }
+
+    /** Formats up to [maxCount] teachers as "Фамилия И.О." separated by [separator]. */
+    fun formatCardSummary(
+        raw: String?,
+        maxCount: Int = 2,
+        separator: String = " · "
+    ): String = decode(raw)
+        .take(maxCount)
+        .map(::formatShortName)
+        .filter { it.isNotEmpty() }
+        .joinToString(separator)
+}
+
 @Serializable
 data class PairTimeSlot(
     val number: Int,
@@ -418,6 +541,18 @@ data class AppSettings(
     val defaultNotifyMinute: Int = LabTrackConstants.DEFAULT_NOTIFY_MINUTE,
     val remindDayBeforeClass: Boolean = true,
     val remindDayOfClass: Boolean = false,
+    val notifyDaysBefore: Int = 1,
+    val notificationTimeMode: NotificationTimeMode = NotificationTimeMode.RULES,
+    val manualNotifyCount: Int = 1,
+    val manualNotifyTimes: List<NotifyTime> = NotifyTimeDefaults.DEFAULT_MANUAL_TIMES,
+    val ruleNotifyMorning: Boolean = false,
+    val ruleNotifyMorningHour: Int = 8,
+    val ruleNotifyMorningMinute: Int = 0,
+    val ruleNotifyEvening: Boolean = true,
+    val ruleNotifyEveningHour: Int = 18,
+    val ruleNotifyEveningMinute: Int = 0,
+    val ruleNotifyBeforeClass: Boolean = false,
+    val ruleNotifyAfterClass: Boolean = false,
     val quietHoursEnabled: Boolean = false,
     val quietHoursStartHour: Int = 22,
     val quietHoursStartMinute: Int = 0,

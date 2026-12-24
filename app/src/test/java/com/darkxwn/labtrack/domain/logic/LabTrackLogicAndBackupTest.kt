@@ -4,7 +4,10 @@ import com.darkxwn.labtrack.domain.backup.BackupSerializer
 import com.darkxwn.labtrack.domain.model.AppSettings
 import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
+import com.darkxwn.labtrack.domain.model.DisciplineTeachersCodec
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
+import com.darkxwn.labtrack.domain.model.NotificationTimeMode
+import com.darkxwn.labtrack.domain.model.NotifyTime
 import com.darkxwn.labtrack.domain.model.PairTimeDefaults
 import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
 import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
@@ -106,6 +109,12 @@ class LabTrackLogicAndBackupTest {
         val settings = AppSettings(
             weekParityAnchor = WeekParity.UPPER,
             weekParityAnchorEpochDay = anchorMonday.toEpochDay(),
+            notifyDaysBefore = 1,
+            notificationTimeMode = NotificationTimeMode.RULES,
+            ruleNotifyMorning = false,
+            ruleNotifyEvening = true,
+            ruleNotifyEveningHour = 18,
+            ruleNotifyEveningMinute = 0,
             defaultNotifyHour = 18,
             defaultNotifyMinute = 0,
             remindDayBeforeClass = true,
@@ -119,9 +128,9 @@ class LabTrackLogicAndBackupTest {
             zone = zone,
             horizonDays = 2
         )
-        assertEquals(1, planned.size)
-        assertEquals(10L, planned.first().disciplineId)
-        assertEquals(1, planned.first().readyCount)
+        assertEquals(2, planned.size)
+        assertTrue(planned.all { it.disciplineId == 10L && it.readyCount == 1 })
+        assertEquals(listOf(1, 0), planned.map { it.daysBefore })
     }
 
     @Test
@@ -161,6 +170,14 @@ class LabTrackLogicAndBackupTest {
             progressDefenseDisplayMode = ProgressDefenseDisplayMode.BOTTOM_CHIP,
             disciplineProgressBarMode = DisciplineProgressBarMode.STATUS_GROUPS,
             teachers = listOf("Dr. Smith", "Prof. Petrov"),
+            notifyDaysBefore = 2,
+            notificationTimeMode = NotificationTimeMode.MANUAL,
+            manualNotifyCount = 3,
+            manualNotifyTimes = listOf(NotifyTime(9, 0), NotifyTime(13, 30), NotifyTime(19, 15), NotifyTime(21, 0)),
+            ruleNotifyMorning = true,
+            ruleNotifyEvening = true,
+            ruleNotifyBeforeClass = true,
+            ruleNotifyAfterClass = false,
             remindDayBeforeClass = true,
             remindDayOfClass = true
         )
@@ -178,6 +195,11 @@ class LabTrackLogicAndBackupTest {
         assertEquals(ProgressDefenseDisplayMode.BOTTOM_CHIP, decoded.settings?.progressDefenseDisplayMode)
         assertEquals(DisciplineProgressBarMode.STATUS_GROUPS, decoded.settings?.disciplineProgressBarMode)
         assertEquals(listOf("Dr. Smith", "Prof. Petrov"), decoded.settings?.teachers)
+        assertEquals(2, decoded.settings?.notifyDaysBefore)
+        assertEquals(NotificationTimeMode.MANUAL, decoded.settings?.notificationTimeMode)
+        assertEquals(3, decoded.settings?.manualNotifyCount)
+        assertEquals(NotifyTime(13, 30), decoded.settings?.manualNotifyTimes?.get(1))
+        assertEquals(true, decoded.settings?.ruleNotifyBeforeClass)
         assertEquals(true, decoded.settings?.remindDayOfClass)
     }
 
@@ -239,5 +261,52 @@ class LabTrackLogicAndBackupTest {
         val encoded = TeacherListCodec.encode(listOf("  Ivanov ", "ivanov", "Petrov", "", "   "))
         val decoded = TeacherListCodec.decode(encoded)
         assertEquals(listOf("Ivanov", "Petrov"), decoded)
+    }
+
+    @Test
+    fun disciplineTeachersCodecFormatsShortNamesAndLimitsToTwo() {
+        val raw = DisciplineTeachersCodec.encode(
+            listOf("Ivanov Ivan Ivanovich", "Petrov Petr", "Sidorov Sergey")
+        )
+        assertEquals(
+            "Ivanov I.I. · Petrov P.",
+            DisciplineTeachersCodec.formatCardSummary(raw, maxCount = 2, separator = " · ")
+        )
+        assertEquals("Smith J.A.", DisciplineTeachersCodec.formatShortName("Smith John Adam"))
+        assertEquals("Smith J.A.", DisciplineTeachersCodec.formatShortName("Smith J.A."))
+    }
+
+    @Test
+    fun plannerSupportsManualMultipleTimesPerDay() {
+        val anchorMonday = LocalDate.of(2026, 9, 7)
+        val zone = ZoneId.of("UTC")
+        val nowMillis = LocalDateTime.of(2026, 9, 6, 7, 0).atZone(zone).toInstant().toEpochMilli()
+
+        val disc = DisciplineWithWorks(
+            discipline = Discipline(
+                id = 1,
+                name = "Math",
+                schedule = listOf(ScheduleSlot(weekParity = WeekParity.UPPER, dayOfWeek = 1))
+            ),
+            works = listOf(WorkItem(id = 1, disciplineId = 1, title = "L1", status = WorkStatus.NOT_SUBMITTED))
+        )
+        val settings = AppSettings(
+            weekParityAnchor = WeekParity.UPPER,
+            weekParityAnchorEpochDay = anchorMonday.toEpochDay(),
+            notifyDaysBefore = 0,
+            notificationTimeMode = NotificationTimeMode.MANUAL,
+            manualNotifyCount = 3,
+            manualNotifyTimes = listOf(NotifyTime(9, 0), NotifyTime(13, 0), NotifyTime(18, 0), NotifyTime(21, 0))
+        )
+
+        val planned = LabTrackReminderPlanner.planNotifications(
+            items = listOf(disc),
+            nowMillis = nowMillis,
+            settings = settings,
+            zone = zone,
+            horizonDays = 2
+        )
+        assertEquals(3, planned.size)
+        assertTrue(planned.all { it.daysBefore == 0 })
     }
 }

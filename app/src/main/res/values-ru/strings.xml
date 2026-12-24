@@ -1,0 +1,258 @@
+<resources>
+    <string name="app_name">LabTrack</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_disciplines">Дисциплины</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Common Actions -->
+    <string name="action_back">Назад</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_edit">Редактировать</string>
+    <string name="action_add">Добавить</string>
+    <string name="action_confirm">Подтвердить</string>
+    <string name="action_allow">Разрешить</string>
+    <string name="action_grant">Включить</string>
+    <string name="action_open_settings">Настройки</string>
+    <string name="action_add_discipline">Добавить дисциплину</string>
+    <string name="action_add_work">Добавить работу</string>
+    <string name="action_add_schedule_slot">Добавить день пары</string>
+
+    <!-- Statuses & Work Types -->
+    <string name="status_not_submitted">Не сдана</string>
+    <string name="status_ready_to_defend">К защите</string>
+    <string name="status_submitted">Сдана</string>
+    <string name="status_submitted_short">сдано</string>
+
+    <string name="work_type_lab">Лабораторная</string>
+    <string name="work_type_coursework">Курсовая</string>
+    <string name="work_type_practice">Практическая</string>
+    <string name="work_type_other">Другое</string>
+
+    <string name="work_prefix_lab">ЛР</string>
+    <string name="work_prefix_coursework">Курсовая</string>
+    <string name="work_prefix_practice">ПР</string>
+    <string name="work_prefix_other">Работа</string>
+
+    <string name="filter_all">Все</string>
+
+    <!-- Week Parity -->
+    <string name="week_upper">Верхняя</string>
+    <string name="week_lower">Нижняя</string>
+    <string name="week_both">Обе</string>
+
+    <!-- Home Screen -->
+    <string name="home_progress_title">Общий прогресс</string>
+    <string name="home_progress_subtitle">Сдано %1$d из %2$d • дисциплин: %3$d</string>
+    <string name="home_progress_subtitle_empty">Добавьте дисциплины и работы для учёта прогресса</string>
+    <string name="home_progress_toggle_mode_desc">Переключить вид «К защите»</string>
+    <string name="home_progress_ready_chip_label">Готово к защите</string>
+    <string name="home_calendar_today">Сегодня</string>
+    <string name="home_day_classes_title">Пары на %1$s</string>
+    <string name="home_day_empty">На этот день пар нет</string>
+    <string name="home_day_ready_badge">К защите: %1$d</string>
+    <string name="home_toggle_week_parity_desc">Сменить верхнюю/нижнюю неделю</string>
+
+    <!-- Disciplines Screen -->
+    <string name="empty_disciplines_title">Пока нет дисциплин</string>
+    <string name="empty_disciplines_subtitle">Нажмите +, чтобы добавить дисциплину, её расписание и список работ.</string>
+    <string name="discipline_progress_short">Сдано: %1$d из %2$d</string>
+    <string name="discipline_all_done">Все работы сданы</string>
+
+    <!-- Detail Screen -->
+    <string name="detail_discipline_not_found">Дисциплина не найдена</string>
+    <string name="detail_schedule_section">Расписание</string>
+    <string name="detail_works_section">Работы</string>
+    <string name="detail_works_empty">Работы пока не добавлены. Нажмите «Добавить работу» выше.</string>
+    <string name="dialog_delete_discipline_title">Удалить дисциплину?</string>
+    <string name="dialog_delete_discipline_body">Дисциплина «%1$s» и все её работы будут удалены.</string>
+    <string name="dialog_add_work_title">Добавить работу</string>
+    <string name="dialog_edit_work_title">Редактировать работу</string>
+    <string name="add_work_mode_batch">Пачкой</string>
+    <string name="add_work_mode_single">Одна</string>
+    <string name="add_work_count_label">Количество</string>
+    <string name="field_work_title_label">Название</string>
+    <string name="field_note_label">Заметка</string>
+
+    <!-- Editor Screen -->
+    <string name="editor_discipline_title_new">Новая дисциплина</string>
+    <string name="editor_discipline_title_edit">Редактировать</string>
+    <string name="field_discipline_name_label">Название дисциплины</string>
+    <string name="field_discipline_name_placeholder">Например: Базы данных, Алгоритмы</string>
+    <string name="field_teacher_label">Преподаватель (необязательно)</string>
+    <string name="error_discipline_name_required">Введите название дисциплины</string>
+    <string name="editor_section_color">Цвет</string>
+    <string name="editor_section_schedule">Расписание (неделя и день)</string>
+    <string name="editor_section_initial_works">Начальный список работ</string>
+
+    <!-- Banners -->
+    <string name="banner_notifications_disabled_title">Уведомления отключены</string>
+    <string name="banner_notifications_disabled_body">Разрешите уведомления, чтобы получать напоминания перед парами о несданных работах.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_section_general">Основные</string>
+    <string name="settings_language">Язык</string>
+    <string name="language_system_option">По умолчанию (%1$s)</string>
+    <string name="language_system_short">По умолчанию</string>
+    <string name="language_ru">Русский</string>
+    <string name="language_en">English</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_screen_title">Тема</string>
+    <string name="settings_progress_defense_mode">Вид «К защите»</string>
+    <string name="progress_mode_ring">Цветом на прогрессбаре</string>
+    <string name="progress_mode_ring_short">На кольце</string>
+    <string name="progress_mode_chip">Плашка снизу виджета</string>
+    <string name="progress_mode_chip_short">Плашка</string>
+    <string name="settings_current_week">Текущая неделя</string>
+
+    <!-- Theme Settings -->
+    <string name="theme_section_appearance">Оформление</string>
+    <string name="theme_auto">Авто</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_section_pure_black">Чисто чёрный режим</string>
+    <string name="theme_black_standard">Стандартный</string>
+    <string name="theme_black_pure">Чисто чёрный</string>
+    <string name="theme_section_color">Цвет темы</string>
+    <string name="theme_color_source_label">Источник цвета</string>
+    <string name="theme_color_source_wallpaper">Из обоев</string>
+    <string name="theme_color_source_custom">Вручную</string>
+    <string name="theme_palette_style_label">Стиль палитры</string>
+    <string name="palette_style_vibrant">Яркий</string>
+    <string name="palette_style_tinted">Тонированный</string>
+    <string name="palette_style_soft">Мягкий</string>
+    <string name="palette_style_monochrome">Монохром</string>
+    <string name="theme_section_font">Шрифт</string>
+    <string name="font_system">По умолчанию</string>
+    <string name="font_roboto">Roboto</string>
+    <string name="font_inter">Inter</string>
+    <string name="font_nunito_sans">Nunito Sans</string>
+    <string name="theme_section_font_scale">Масштаб текста</string>
+    <string name="font_scale_system">Как в системе</string>
+    <string name="font_scale_custom">Вручную</string>
+    <string name="font_scale_size_label">Размер</string>
+    <string name="color_picker_title">Свой цвет</string>
+    <string name="color_picker_hex_label">HEX-код</string>
+    <string name="color_picker_add">Добавить</string>
+    <string name="theme_section_bottom_bar">Нижняя панель</string>
+    <string name="theme_bar_pinned">Закреплённая</string>
+    <string name="theme_bar_floating">Плавающая</string>
+    <string name="theme_section_liquid_glass">Жидкое стекло</string>
+    <string name="theme_glass_none">Нет</string>
+    <string name="theme_glass_standard">Обычный</string>
+    <string name="theme_glass_maximum">Максимум</string>
+    <string name="theme_section_animations">Анимации</string>
+    <string name="theme_screen_animation_label">Переключение экранов</string>
+    <string name="theme_bottom_bar_animation_label">Нижняя панель</string>
+    <string name="theme_animation_speed_label">Скорость</string>
+    <string name="theme_animation_system_disabled_hint">Анимации отключены в настройках Android.</string>
+    <string name="screen_anim_none">Нет</string>
+    <string name="screen_anim_slide">Слайд</string>
+    <string name="screen_anim_fade">Проявление</string>
+    <string name="screen_anim_spring">Пружина</string>
+    <string name="bottom_bar_anim_none">Нет</string>
+    <string name="bottom_bar_anim_slide">Скольжение</string>
+    <string name="bottom_bar_anim_fade">Затухание</string>
+    <string name="bottom_bar_anim_spring">Отскок</string>
+
+    <!-- Notifications Settings -->
+    <string name="settings_section_notifications">Уведомления и напоминания</string>
+    <string name="settings_notifications_permission">Разрешение на уведомления</string>
+    <string name="settings_exact_alarms">Точное время срабатывания</string>
+    <string name="status_granted">Включено</string>
+    <string name="status_not_granted">Отключено</string>
+    <string name="status_exact_fallback">Приблизительно (включите для точности до минуты)</string>
+    <string name="settings_notification_rules">Время и правила</string>
+    <string name="notification_when_section">Когда напоминать</string>
+    <string name="notification_remind_day_before_title">Накануне пары</string>
+    <string name="notification_remind_day_before_desc">Напомнить за день, если есть несданные работы или «к защите»</string>
+    <string name="notification_remind_day_of_title">В день пары</string>
+    <string name="notification_remind_day_of_desc">Напомнить в день пары, если есть несданные работы или «к защите»</string>
+    <string name="notification_timing_section">Время уведомлений</string>
+    <string name="notification_default_time_title">Время напоминания</string>
+    <string name="notification_default_time_desc">Используется для уведомлений накануне и в день пары</string>
+    <string name="dialog_select_time_title">Время напоминания</string>
+    <string name="notification_quiet_hours_section">Тихие часы</string>
+    <string name="notification_quiet_hours_title">Не беспокоить в тихие часы</string>
+    <string name="notification_quiet_hours_desc">Уведомления в этот период сдвигаются к границе тихих часов</string>
+    <string name="notification_quiet_from">С</string>
+    <string name="notification_quiet_to">До</string>
+    <string name="notification_quiet_behavior_label">Если уведомление попадает в тихие часы</string>
+    <string name="notification_quiet_before">Перед</string>
+    <string name="notification_quiet_after">После</string>
+    <string name="notification_quiet_before_hint">Придёт перед началом тихих часов (в %1$s)</string>
+    <string name="notification_quiet_after_hint">Придёт после окончания тихих часов (в %1$s)</string>
+    <string name="notification_quiet_offset_before_label">Насколько раньше</string>
+    <string name="notification_quiet_offset_after_label">Насколько позже</string>
+    <string name="notification_quiet_offset_minutes_input">Минуты (0–360)</string>
+    <string name="notification_quiet_offset_m">%1$d мин</string>
+    <string name="notification_quiet_offset_h">%1$d ч</string>
+    <string name="notification_quiet_offset_hm">%1$d ч %2$d мин</string>
+
+    <!-- Notifications Content -->
+    <string name="notification_channel_name">Напоминания о парах</string>
+    <string name="notification_channel_desc">Уведомления о несданных работах и работах к защите перед парой</string>
+    <string name="notification_title_today">Сегодня пара: %1$s</string>
+    <string name="notification_title_tomorrow">Завтра пара: %1$s</string>
+    <string name="notification_body_not_submitted">Не сдано: %1$d</string>
+    <string name="notification_body_ready">К защите: %1$d</string>
+
+    <!-- Backup -->
+    <string name="settings_section_backup">Резервная копия</string>
+    <string name="settings_export_json">Экспорт в JSON</string>
+    <string name="settings_export_desc">Сохранить дисциплины, работы, расписание и настройки</string>
+    <string name="settings_import_json">Импорт из JSON</string>
+    <string name="settings_import_desc">Восстановить данные из файла</string>
+    <string name="dialog_import_mode_title">Как импортировать копию?</string>
+    <string name="dialog_import_mode_body">«Заменить» удалит текущие дисциплины и работы перед загрузкой. «Объединить» добавит записи к существующим.</string>
+    <string name="action_import_replace">Заменить</string>
+    <string name="action_import_merge">Объединить</string>
+    <string name="snackbar_export_success">Резервная копия сохранена</string>
+    <string name="snackbar_export_error">Не удалось сохранить копию</string>
+    <string name="snackbar_import_success">Импортировано: %1$d дисциплин, %2$d работ</string>
+    <string name="snackbar_import_error">Некорректный файл резервной копии</string>
+
+    <!-- Other / Disclaimer / About -->
+    <string name="settings_section_other">Другое</string>
+    <string name="settings_disclaimer">Отказ от ответственности</string>
+    <string name="settings_about">О программе</string>
+    <string name="disclaimer_section_1_title">Что это и чего здесь нет</string>
+    <string name="disclaimer_section_1_p1">LabTrack — локальный помощник для учёта лабораторных, курсовых, практических и других учебных работ по разным дисциплинам.</string>
+    <string name="disclaimer_section_1_p2">Приложение не является официальной системой вуза, электронной зачёткой или заменой LMS. Статус «Сдана» фиксируется только внутри LabTrack — реальные сдачи, допуски и оценки всегда проверяйте у преподавателя или на кафедре.</string>
+    <string name="disclaimer_section_2_title">Уведомления, данные и сеть</string>
+    <string name="disclaimer_section_2_p1">Напоминания зависят от настроек Android: энергосбережение, запрет точных будильников, сдвиг «тихих часов» или перезагрузка могут задержать либо скрыть уведомление. Чётность верхней/нижней недели и проценты прогресса носят справочный характер.</string>
+    <string name="disclaimer_section_2_p2">Все записи хранятся на вашем устройстве. При удалении приложения без резервной копии данные будут потеряны; файл экспорта JSON не шифруется. Доступ в интернет используется только для проверки и загрузки обновлений с GitHub Releases — без серверов разработчика, аккаунтов, рекламы и аналитики.</string>
+    <string name="disclaimer_section_3_title">Ответственность</string>
+    <string name="disclaimer_section_3_p1">Сроки сдачи, требования к защите и расписание занятий вы проверяете самостоятельно. За пропущенные дедлайны, недопуски, пересдачи или учебные последствия LabTrack не отвечает.</string>
+    <string name="disclaimer_section_3_p2">Приложение предоставляется «как есть», без каких-либо гарантий. Автор не несёт ответственности за любой прямой или косвенный ущерб от его использования, включая работу тестовых сборок (-pre).</string>
+    <string name="disclaimer_section_4_title">Лицензия</string>
+    <string name="disclaimer_section_4_p1">Исходный код открыт и распространяется по лицензии GNU GPLv3. Сторонние библиотеки имеют собственные лицензии. За изменённые или распространяемые третьими лицами сборки автор не отвечает.</string>
+    <string name="about_license_badge">GNU GPLv3</string>
+    <string name="about_description">Открытый и приватный помощник для учёта лабораторных, курсовых и практических работ. Без рекламы, серверов и аккаунтов.</string>
+    <string name="about_check_updates">Проверить обновление</string>
+    <string name="update_status_up_to_date">Актуальная версия</string>
+    <string name="update_checking">Проверка обновлений…</string>
+    <string name="update_include_prereleases">Тестовые сборки (-pre)</string>
+    <string name="update_check_failed">Не удалось проверить обновления</string>
+    <string name="update_banner_title">Доступно обновление %1$s</string>
+    <string name="update_banner_subtitle">Откройте раздел «О программе» для установки</string>
+    <string name="update_banner_action">Обновить</string>
+    <string name="update_prerelease_badge">Pre-release</string>
+    <string name="update_version_label">Версия</string>
+    <string name="update_download_and_install">Скачать и установить</string>
+    <string name="update_install_ready">Установить обновление</string>
+    <string name="update_downloading">Скачивание… %1$d%%</string>
+    <string name="update_downloading_indeterminate">Скачивание APK…</string>
+    <string name="update_download_failed">Не удалось скачать обновление</string>
+    <string name="update_install_permission_hint">Разрешите установку приложений для LabTrack в настройках Android и нажмите «Установить»</string>
+    <string name="update_install_open_error">Не удалось запустить установщик</string>
+    <string name="about_section_more">Ещё</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_telegram">Telegram</string>
+    <string name="about_telegram_stub_message">Ссылка на Telegram-канал будет добавлена позже</string>
+    <string name="about_section_author">Автор</string>
+    <string name="about_author_nick">darkxwn</string>
+</resources>

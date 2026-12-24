@@ -1,0 +1,173 @@
+package com.darkxwn.labtrack.domain.logic
+
+import com.darkxwn.labtrack.domain.backup.BackupSerializer
+import com.darkxwn.labtrack.domain.model.AppSettings
+import com.darkxwn.labtrack.domain.model.Discipline
+import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
+import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
+import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
+import com.darkxwn.labtrack.domain.model.ScheduleSlot
+import com.darkxwn.labtrack.domain.model.WeekParity
+import com.darkxwn.labtrack.domain.model.WorkItem
+import com.darkxwn.labtrack.domain.model.WorkStatus
+import com.darkxwn.labtrack.domain.model.WorkType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+class LabTrackLogicAndBackupTest {
+
+    @Test
+    fun progressStatsCalculatesSubmittedAndReadyCorrectly() {
+        val works = listOf(
+            WorkItem(id = 1, title = "L1", status = WorkStatus.SUBMITTED),
+            WorkItem(id = 2, title = "L2", status = WorkStatus.SUBMITTED),
+            WorkItem(id = 3, title = "L3", status = WorkStatus.READY_TO_DEFEND),
+            WorkItem(id = 4, title = "L4", status = WorkStatus.NOT_SUBMITTED)
+        )
+        val stats = ProgressStats.fromWorks(works)
+        assertEquals(4, stats.total)
+        assertEquals(2, stats.submitted)
+        assertEquals(1, stats.readyToDefend)
+        assertEquals(1, stats.notSubmitted)
+        assertEquals(50, stats.submittedPercent)
+        assertEquals(0.5f, stats.submittedFraction, 0.001f)
+        assertEquals(0.25f, stats.readyFraction, 0.001f)
+    }
+
+    @Test
+    fun weekParityAlternatesEveryMonday() {
+        val anchorMonday = LocalDate.of(2026, 9, 7)
+        assertEquals(
+            WeekParity.UPPER,
+            WeekParityCalculator.parityForDate(anchorMonday, anchorMonday.toEpochDay(), WeekParity.UPPER)
+        )
+        assertEquals(
+            WeekParity.UPPER,
+            WeekParityCalculator.parityForDate(anchorMonday.plusDays(6), anchorMonday.toEpochDay(), WeekParity.UPPER)
+        )
+        assertEquals(
+            WeekParity.LOWER,
+            WeekParityCalculator.parityForDate(anchorMonday.plusDays(7), anchorMonday.toEpochDay(), WeekParity.UPPER)
+        )
+        assertEquals(
+            WeekParity.UPPER,
+            WeekParityCalculator.parityForDate(anchorMonday.plusDays(14), anchorMonday.toEpochDay(), WeekParity.UPPER)
+        )
+    }
+
+    @Test
+    fun scheduleMatchesDayAndParity() {
+        val anchorMonday = LocalDate.of(2026, 9, 7)
+        val discipline = Discipline(
+            id = 1,
+            name = "Databases",
+            schedule = listOf(
+                ScheduleSlot(weekParity = WeekParity.UPPER, dayOfWeek = 1),
+                ScheduleSlot(weekParity = WeekParity.BOTH, dayOfWeek = 3)
+            )
+        )
+        assertTrue(WeekParityCalculator.hasClassOnDate(discipline, anchorMonday, anchorMonday.toEpochDay(), WeekParity.UPPER))
+        assertFalse(WeekParityCalculator.hasClassOnDate(discipline, anchorMonday.plusDays(7), anchorMonday.toEpochDay(), WeekParity.UPPER))
+        assertTrue(WeekParityCalculator.hasClassOnDate(discipline, anchorMonday.plusDays(2), anchorMonday.toEpochDay(), WeekParity.UPPER))
+        assertTrue(WeekParityCalculator.hasClassOnDate(discipline, anchorMonday.plusDays(9), anchorMonday.toEpochDay(), WeekParity.UPPER))
+    }
+
+    @Test
+    fun plannerSchedulesDayBeforeReminderOnlyWhenPendingWorksExist() {
+        val anchorMonday = LocalDate.of(2026, 9, 7)
+        val zone = ZoneId.of("UTC")
+        val nowMillis = LocalDateTime.of(2026, 9, 6, 12, 0).atZone(zone).toInstant().toEpochMilli()
+
+        val withPending = DisciplineWithWorks(
+            discipline = Discipline(
+                id = 10,
+                name = "Algorithms",
+                schedule = listOf(ScheduleSlot(weekParity = WeekParity.UPPER, dayOfWeek = 1))
+            ),
+            works = listOf(WorkItem(id = 1, disciplineId = 10, type = WorkType.LAB, title = "Lab 1", status = WorkStatus.READY_TO_DEFEND))
+        )
+        val allDone = DisciplineWithWorks(
+            discipline = Discipline(
+                id = 11,
+                name = "History",
+                schedule = listOf(ScheduleSlot(weekParity = WeekParity.UPPER, dayOfWeek = 1))
+            ),
+            works = listOf(WorkItem(id = 2, disciplineId = 11, type = WorkType.PRACTICE, title = "P1", status = WorkStatus.SUBMITTED))
+        )
+        val settings = AppSettings(
+            weekParityAnchor = WeekParity.UPPER,
+            weekParityAnchorEpochDay = anchorMonday.toEpochDay(),
+            defaultNotifyHour = 18,
+            defaultNotifyMinute = 0,
+            remindDayBeforeClass = true,
+            remindDayOfClass = false
+        )
+
+        val planned = LabTrackReminderPlanner.planNotifications(
+            items = listOf(withPending, allDone),
+            nowMillis = nowMillis,
+            settings = settings,
+            zone = zone,
+            horizonDays = 2
+        )
+        assertEquals(1, planned.size)
+        assertEquals(10L, planned.first().disciplineId)
+        assertEquals(1, planned.first().readyCount)
+    }
+
+    @Test
+    fun quietHoursShiftsNightNotificationAfterEnd() {
+        val settings = AppSettings(
+            quietHoursEnabled = true,
+            quietHoursStartHour = 22,
+            quietHoursStartMinute = 0,
+            quietHoursEndHour = 8,
+            quietHoursEndMinute = 0,
+            quietHoursBehavior = QuietHoursBehavior.AFTER,
+            quietHoursOffsetMinutes = 30
+        )
+        val input = LocalDateTime.of(2026, 9, 7, 23, 15)
+        val adjusted = NotificationScheduleCalculator.adjustForQuietHours(input, settings)
+        assertEquals(LocalDateTime.of(2026, 9, 8, 8, 30), adjusted)
+    }
+
+    @Test
+    fun backupRoundTripPreservesDisciplinesWorksAndSettings() {
+        val disc = Discipline(
+            uid = "d-1",
+            name = "Physics",
+            teacher = "Dr. Smith",
+            colorArgb = 0xFF0E7C66L,
+            schedule = listOf(ScheduleSlot(id = "s-1", weekParity = WeekParity.LOWER, dayOfWeek = 4))
+        )
+        val work = WorkItem(
+            uid = "w-1",
+            disciplineUid = "d-1",
+            type = WorkType.COURSEWORK,
+            title = "Coursework",
+            status = WorkStatus.READY_TO_DEFEND
+        )
+        val settings = AppSettings(
+            progressDefenseDisplayMode = ProgressDefenseDisplayMode.BOTTOM_CHIP,
+            remindDayBeforeClass = true,
+            remindDayOfClass = true
+        )
+
+        val json = BackupSerializer.encode(listOf(disc), listOf(work), settings, exportedAtEpochMillis = 123L)
+        val decoded = BackupSerializer.decode(json).getOrThrow()
+
+        assertEquals(1, decoded.disciplines.size)
+        assertEquals("Physics", decoded.disciplines.first().name)
+        assertEquals(WeekParity.LOWER, decoded.disciplines.first().schedule.first().weekParity)
+        assertEquals(1, decoded.works.size)
+        assertEquals(WorkType.COURSEWORK, decoded.works.first().type)
+        assertEquals(WorkStatus.READY_TO_DEFEND, decoded.works.first().status)
+        assertEquals(ProgressDefenseDisplayMode.BOTTOM_CHIP, decoded.settings?.progressDefenseDisplayMode)
+        assertEquals(true, decoded.settings?.remindDayOfClass)
+    }
+}

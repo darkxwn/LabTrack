@@ -1,0 +1,258 @@
+<resources>
+    <string name="app_name">LabTrack</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_disciplines">Subjects</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common Actions -->
+    <string name="action_back">Back</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_add">Add</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_grant">Enable</string>
+    <string name="action_open_settings">Settings</string>
+    <string name="action_add_discipline">Add subject</string>
+    <string name="action_add_work">Add work</string>
+    <string name="action_add_schedule_slot">Add class day</string>
+
+    <!-- Statuses & Work Types -->
+    <string name="status_not_submitted">Not submitted</string>
+    <string name="status_ready_to_defend">Ready to defend</string>
+    <string name="status_submitted">Submitted</string>
+    <string name="status_submitted_short">submitted</string>
+
+    <string name="work_type_lab">Lab</string>
+    <string name="work_type_coursework">Coursework</string>
+    <string name="work_type_practice">Practice</string>
+    <string name="work_type_other">Other</string>
+
+    <string name="work_prefix_lab">Lab</string>
+    <string name="work_prefix_coursework">Coursework</string>
+    <string name="work_prefix_practice">Practice</string>
+    <string name="work_prefix_other">Task</string>
+
+    <string name="filter_all">All</string>
+
+    <!-- Week Parity -->
+    <string name="week_upper">Upper</string>
+    <string name="week_lower">Lower</string>
+    <string name="week_both">Both</string>
+
+    <!-- Home Screen -->
+    <string name="home_progress_title">Overall progress</string>
+    <string name="home_progress_subtitle">%1$d of %2$d submitted • %3$d subjects</string>
+    <string name="home_progress_subtitle_empty">Add subjects and works to track progress</string>
+    <string name="home_progress_toggle_mode_desc">Switch display mode for ready-to-defend works</string>
+    <string name="home_progress_ready_chip_label">Ready to defend</string>
+    <string name="home_calendar_today">Today</string>
+    <string name="home_day_classes_title">Classes on %1$s</string>
+    <string name="home_day_empty">No scheduled classes on this day</string>
+    <string name="home_day_ready_badge">Defend: %1$d</string>
+    <string name="home_toggle_week_parity_desc">Switch upper/lower week</string>
+
+    <!-- Disciplines Screen -->
+    <string name="empty_disciplines_title">No subjects yet</string>
+    <string name="empty_disciplines_subtitle">Tap + in the bottom-right corner to add a subject, its schedule, and works.</string>
+    <string name="discipline_progress_short">Submitted: %1$d of %2$d</string>
+    <string name="discipline_all_done">All works submitted</string>
+
+    <!-- Detail Screen -->
+    <string name="detail_discipline_not_found">Subject not found</string>
+    <string name="detail_schedule_section">Schedule</string>
+    <string name="detail_works_section">Works</string>
+    <string name="detail_works_empty">No works added yet. Tap \"Add work\" above.</string>
+    <string name="dialog_delete_discipline_title">Delete subject?</string>
+    <string name="dialog_delete_discipline_body">Subject \"%1$s\" and all its works will be deleted.</string>
+    <string name="dialog_add_work_title">Add work</string>
+    <string name="dialog_edit_work_title">Edit work</string>
+    <string name="add_work_mode_batch">Batch</string>
+    <string name="add_work_mode_single">Single</string>
+    <string name="add_work_count_label">Count</string>
+    <string name="field_work_title_label">Title</string>
+    <string name="field_note_label">Note</string>
+
+    <!-- Editor Screen -->
+    <string name="editor_discipline_title_new">New subject</string>
+    <string name="editor_discipline_title_edit">Edit subject</string>
+    <string name="field_discipline_name_label">Subject name</string>
+    <string name="field_discipline_name_placeholder">e.g. Databases, Algorithms</string>
+    <string name="field_teacher_label">Instructor (optional)</string>
+    <string name="error_discipline_name_required">Enter a subject name</string>
+    <string name="editor_section_color">Color</string>
+    <string name="editor_section_schedule">Schedule (week and day)</string>
+    <string name="editor_section_initial_works">Initial works</string>
+
+    <!-- Banners -->
+    <string name="banner_notifications_disabled_title">Notifications disabled</string>
+    <string name="banner_notifications_disabled_body">Allow notifications to get reminders before classes with pending works.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_section_general">General</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system_option">Default (%1$s)</string>
+    <string name="language_system_short">Default</string>
+    <string name="language_ru">Русский</string>
+    <string name="language_en">English</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_screen_title">Theme</string>
+    <string name="settings_progress_defense_mode">Ready-to-defend view</string>
+    <string name="progress_mode_ring">Color segment on progress ring</string>
+    <string name="progress_mode_ring_short">On ring</string>
+    <string name="progress_mode_chip">Separate bar below widget</string>
+    <string name="progress_mode_chip_short">Bottom bar</string>
+    <string name="settings_current_week">Current week</string>
+
+    <!-- Theme Settings -->
+    <string name="theme_section_appearance">Appearance</string>
+    <string name="theme_auto">Auto</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_section_pure_black">Pure black mode</string>
+    <string name="theme_black_standard">Standard</string>
+    <string name="theme_black_pure">Pure black</string>
+    <string name="theme_section_color">Theme color</string>
+    <string name="theme_color_source_label">Color source</string>
+    <string name="theme_color_source_wallpaper">Wallpaper</string>
+    <string name="theme_color_source_custom">Custom</string>
+    <string name="theme_palette_style_label">Palette style</string>
+    <string name="palette_style_vibrant">Vibrant</string>
+    <string name="palette_style_tinted">Tinted</string>
+    <string name="palette_style_soft">Soft</string>
+    <string name="palette_style_monochrome">Monochrome</string>
+    <string name="theme_section_font">Font</string>
+    <string name="font_system">Default</string>
+    <string name="font_roboto">Roboto</string>
+    <string name="font_inter">Inter</string>
+    <string name="font_nunito_sans">Nunito Sans</string>
+    <string name="theme_section_font_scale">Text size</string>
+    <string name="font_scale_system">System</string>
+    <string name="font_scale_custom">Custom</string>
+    <string name="font_scale_size_label">Scale</string>
+    <string name="color_picker_title">Custom color</string>
+    <string name="color_picker_hex_label">HEX code</string>
+    <string name="color_picker_add">Add</string>
+    <string name="theme_section_bottom_bar">Bottom bar</string>
+    <string name="theme_bar_pinned">Pinned</string>
+    <string name="theme_bar_floating">Floating</string>
+    <string name="theme_section_liquid_glass">Liquid glass</string>
+    <string name="theme_glass_none">Off</string>
+    <string name="theme_glass_standard">Standard</string>
+    <string name="theme_glass_maximum">Maximum</string>
+    <string name="theme_section_animations">Animations</string>
+    <string name="theme_screen_animation_label">Screen transitions</string>
+    <string name="theme_bottom_bar_animation_label">Bottom bar</string>
+    <string name="theme_animation_speed_label">Speed</string>
+    <string name="theme_animation_system_disabled_hint">System animations are turned off in Android settings.</string>
+    <string name="screen_anim_none">None</string>
+    <string name="screen_anim_slide">Slide</string>
+    <string name="screen_anim_fade">Fade</string>
+    <string name="screen_anim_spring">Spring</string>
+    <string name="bottom_bar_anim_none">None</string>
+    <string name="bottom_bar_anim_slide">Slide</string>
+    <string name="bottom_bar_anim_fade">Fade</string>
+    <string name="bottom_bar_anim_spring">Bounce</string>
+
+    <!-- Notifications Settings -->
+    <string name="settings_section_notifications">Notifications and reminders</string>
+    <string name="settings_notifications_permission">Notification permission</string>
+    <string name="settings_exact_alarms">Exact alarm timing</string>
+    <string name="status_granted">Enabled</string>
+    <string name="status_not_granted">Disabled</string>
+    <string name="status_exact_fallback">Approximate (enable for minute accuracy)</string>
+    <string name="settings_notification_rules">Timing and rules</string>
+    <string name="notification_when_section">When to remind</string>
+    <string name="notification_remind_day_before_title">Day before class</string>
+    <string name="notification_remind_day_before_desc">Notify the evening before if there are pending works</string>
+    <string name="notification_remind_day_of_title">Day of class</string>
+    <string name="notification_remind_day_of_desc">Notify on the class day if there are pending works</string>
+    <string name="notification_timing_section">Notification time</string>
+    <string name="notification_default_time_title">Reminder time</string>
+    <string name="notification_default_time_desc">Used for scheduled reminders before or on class days</string>
+    <string name="dialog_select_time_title">Reminder time</string>
+    <string name="notification_quiet_hours_section">Quiet hours</string>
+    <string name="notification_quiet_hours_title">Mute during quiet hours</string>
+    <string name="notification_quiet_hours_desc">Shift reminders to the boundary of quiet hours</string>
+    <string name="notification_quiet_from">From</string>
+    <string name="notification_quiet_to">To</string>
+    <string name="notification_quiet_behavior_label">If a reminder falls in quiet hours</string>
+    <string name="notification_quiet_before">Before</string>
+    <string name="notification_quiet_after">After</string>
+    <string name="notification_quiet_before_hint">Will arrive before quiet hours start (at %1$s)</string>
+    <string name="notification_quiet_after_hint">Will arrive after quiet hours end (at %1$s)</string>
+    <string name="notification_quiet_offset_before_label">How much earlier</string>
+    <string name="notification_quiet_offset_after_label">How much later</string>
+    <string name="notification_quiet_offset_minutes_input">Minutes (0–360)</string>
+    <string name="notification_quiet_offset_m">%1$d min</string>
+    <string name="notification_quiet_offset_h">%1$d h</string>
+    <string name="notification_quiet_offset_hm">%1$d h %2$d min</string>
+
+    <!-- Notifications Content -->
+    <string name="notification_channel_name">Class reminders</string>
+    <string name="notification_channel_desc">Reminders about pending labs and works before class</string>
+    <string name="notification_title_today">Class today: %1$s</string>
+    <string name="notification_title_tomorrow">Class tomorrow: %1$s</string>
+    <string name="notification_body_not_submitted">Not submitted: %1$d</string>
+    <string name="notification_body_ready">Ready to defend: %1$d</string>
+
+    <!-- Backup -->
+    <string name="settings_section_backup">Backup</string>
+    <string name="settings_export_json">Export to JSON</string>
+    <string name="settings_export_desc">Save subjects, works, schedule, and settings to a file</string>
+    <string name="settings_import_json">Import from JSON</string>
+    <string name="settings_import_desc">Restore data from a backup file</string>
+    <string name="dialog_import_mode_title">How to import backup?</string>
+    <string name="dialog_import_mode_body">\"Replace\" clears current subjects and works before loading. \"Merge\" adds records to existing ones.</string>
+    <string name="action_import_replace">Replace</string>
+    <string name="action_import_merge">Merge</string>
+    <string name="snackbar_export_success">Backup saved</string>
+    <string name="snackbar_export_error">Failed to save backup</string>
+    <string name="snackbar_import_success">Imported: %1$d subjects, %2$d works</string>
+    <string name="snackbar_import_error">Invalid backup file</string>
+
+    <!-- Other / Disclaimer / About -->
+    <string name="settings_section_other">Other</string>
+    <string name="settings_disclaimer">Disclaimer</string>
+    <string name="settings_about">About</string>
+    <string name="disclaimer_section_1_title">What this app is and isn\'t</string>
+    <string name="disclaimer_section_1_p1">LabTrack is a local personal helper for tracking labs, coursework, practical assignments, and other study tasks across subjects.</string>
+    <string name="disclaimer_section_1_p2">The app is not an official university system, electronic gradebook, or LMS integration. Marking a work as \"Submitted\" changes its status only inside LabTrack — actual submissions and grades should be verified with your department or instructor.</string>
+    <string name="disclaimer_section_2_title">Notifications, data, and network</string>
+    <string name="disclaimer_section_2_p1">Reminders depend on Android settings: battery optimization, disabled exact alarms, quiet hours, or device reboots may delay or suppress a notification. Upper/lower week calculation and progress percentages are for reference only.</string>
+    <string name="disclaimer_section_2_p2">All records are stored locally on your device. Uninstalling the app without a backup will erase your data; JSON export files are unencrypted. Internet access is used solely to check and download updates from GitHub Releases — no developer servers, accounts, ads, or analytics.</string>
+    <string name="disclaimer_section_3_title">Liability</string>
+    <string name="disclaimer_section_3_p1">Deadlines, grading rules, and class schedules should be double-checked with your university. LabTrack is not responsible for missed deadlines, failed defenses, or academic consequences.</string>
+    <string name="disclaimer_section_3_p2">The app is provided \"as is\" without warranties of any kind. The author is not liable for any direct or indirect damages arising from use of the app, including pre-release (-pre) builds.</string>
+    <string name="disclaimer_section_4_title">License</string>
+    <string name="disclaimer_section_4_p1">Source code is open and distributed under the GNU GPLv3 license. Third-party libraries carry their own licenses. The author is not responsible for modified or third-party builds.</string>
+    <string name="about_license_badge">GNU GPLv3</string>
+    <string name="about_description">Open and private study tracker for labs, coursework, and assignments. No ads, accounts, or servers.</string>
+    <string name="about_check_updates">Check for updates</string>
+    <string name="update_status_up_to_date">Up to date</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_include_prereleases">Pre-release builds (-pre)</string>
+    <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_banner_title">Update available: %1$s</string>
+    <string name="update_banner_subtitle">Open About to download and install</string>
+    <string name="update_banner_action">Update</string>
+    <string name="update_prerelease_badge">Pre-release</string>
+    <string name="update_version_label">Version</string>
+    <string name="update_download_and_install">Download &amp; install</string>
+    <string name="update_install_ready">Install update</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_downloading_indeterminate">Downloading APK…</string>
+    <string name="update_download_failed">Failed to download update</string>
+    <string name="update_install_permission_hint">Allow installing unknown apps for LabTrack in Android settings and tap Install</string>
+    <string name="update_install_open_error">Could not launch package installer</string>
+    <string name="about_section_more">More</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_telegram">Telegram</string>
+    <string name="about_telegram_stub_message">Telegram link will be added later</string>
+    <string name="about_section_author">Author</string>
+    <string name="about_author_nick">darkxwn</string>
+</resources>

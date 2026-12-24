@@ -766,10 +766,16 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.buildPopEnterTrans
         ScreenAnimationStyle.NONE -> EnterTransition.None
         ScreenAnimationStyle.FADE -> fadeIn(
             tween(scaledDuration(220, speedFactor), easing = FastOutSlowInEasing)
-        ) + scaleIn(0.965f, tween(scaledDuration(220, speedFactor), easing = FastOutSlowInEasing))
+        ) + scaleIn(
+            initialScale = 0.965f,
+            animationSpec = tween(scaledDuration(220, speedFactor), easing = FastOutSlowInEasing)
+        )
         ScreenAnimationStyle.SLIDE -> when {
             isTabSwitch -> buildEnterTransition(style, speedFactor)
-            isFromEditor -> scaleIn(0.96f, tween(scaledDuration(260, speedFactor), easing = FastOutSlowInEasing)) +
+            isFromEditor -> scaleIn(
+                initialScale = 0.96f,
+                animationSpec = tween(scaledDuration(260, speedFactor), easing = FastOutSlowInEasing)
+            ) +
                 fadeIn(initialAlpha = 0.84f, animationSpec = tween(scaledDuration(200, speedFactor)))
             else -> slideInHorizontally(
                 tween(scaledDuration(260, speedFactor), easing = FastOutSlowInEasing),
@@ -778,12 +784,18 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.buildPopEnterTrans
         }
         ScreenAnimationStyle.SPRING -> when {
             isTabSwitch -> buildEnterTransition(style, speedFactor)
-            isFromEditor -> scaleIn(0.93f, spring(0.78f, scaledStiffness(360f, speedFactor))) +
+            isFromEditor -> scaleIn(
+                initialScale = 0.93f,
+                animationSpec = spring(0.78f, scaledStiffness(360f, speedFactor))
+            ) +
                 fadeIn(initialAlpha = 0.75f, animationSpec = tween(scaledDuration(200, speedFactor)))
             else -> slideInHorizontally(
                 spring(0.78f, scaledStiffness(360f, speedFactor)),
                 initialOffsetX = { -(it / 3) }
-            ) + scaleIn(0.94f, spring(0.78f, scaledStiffness(360f, speedFactor))) +
+            ) + scaleIn(
+                initialScale = 0.94f,
+                animationSpec = spring(0.78f, scaledStiffness(360f, speedFactor))
+            ) +
                 fadeIn(initialAlpha = 0.72f, animationSpec = tween(scaledDuration(200, speedFactor)))
         }
     }
@@ -801,7 +813,10 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.buildPopExitTransi
     return when (style) {
         ScreenAnimationStyle.NONE -> ExitTransition.None
         ScreenAnimationStyle.FADE -> fadeOut(tween(scaledDuration(130, speedFactor), easing = FastOutLinearInEasing)) +
-            scaleOut(0.985f, tween(scaledDuration(130, speedFactor), easing = FastOutLinearInEasing))
+            scaleOut(
+                targetScale = 0.985f,
+                animationSpec = tween(scaledDuration(130, speedFactor), easing = FastOutLinearInEasing)
+            )
         ScreenAnimationStyle.SLIDE -> when {
             isTabSwitch -> buildExitTransition(style, speedFactor)
             isFromEditor -> slideOutVertically(
@@ -838,7 +853,10 @@ private fun bottomBarEnterTransition(style: BottomBarAnimationStyle, speedFactor
         BottomBarAnimationStyle.SPRING -> slideInVertically(
             spring(0.70f, scaledStiffness(360f, speedFactor)),
             initialOffsetY = { it }
-        ) + scaleIn(0.92f, spring(0.70f, scaledStiffness(360f, speedFactor))) +
+        ) + scaleIn(
+            initialScale = 0.92f,
+            animationSpec = spring(0.70f, scaledStiffness(360f, speedFactor))
+        ) +
             fadeIn(tween(scaledDuration(180, speedFactor)))
     }
 
@@ -853,7 +871,10 @@ private fun bottomBarExitTransition(style: BottomBarAnimationStyle, speedFactor:
         BottomBarAnimationStyle.SPRING -> slideOutVertically(
             tween(scaledDuration(180, speedFactor), easing = FastOutLinearInEasing),
             targetOffsetY = { it }
-        ) + scaleOut(0.92f, tween(scaledDuration(160, speedFactor))) +
+        ) + scaleOut(
+            targetScale = 0.92f,
+            animationSpec = tween(scaledDuration(160, speedFactor))
+        ) +
             fadeOut(tween(scaledDuration(140, speedFactor)))
     }
 

@@ -165,8 +165,8 @@ fun DisciplineEditScreen(
                         colorArgb = colorArgb,
                         schedule = schedule.toList()
                     )
-                    val initialWorks = if (!isEditing) {
-                        buildList {
+                    val initialWorks: List<WorkItem>? = if (!isEditing) {
+                        buildList<WorkItem> {
                             var order = 0
                             repeat(labCount) { idx ->
                                 add(

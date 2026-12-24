@@ -11,13 +11,29 @@ enum class WorkStatus {
     READY_TO_DEFEND,
     SUBMITTED;
 
-    fun next(): WorkStatus = when (this) {
-        NOT_SUBMITTED -> READY_TO_DEFEND
-        READY_TO_DEFEND -> SUBMITTED
-        SUBMITTED -> NOT_SUBMITTED
+    fun next(type: WorkType): WorkStatus = when (type) {
+        WorkType.COURSEWORK, WorkType.OTHER -> when (this) {
+            SUBMITTED -> NOT_SUBMITTED
+            NOT_SUBMITTED, READY_TO_DEFEND -> SUBMITTED
+        }
+        WorkType.LAB, WorkType.PRACTICE -> when (this) {
+            NOT_SUBMITTED -> READY_TO_DEFEND
+            READY_TO_DEFEND -> SUBMITTED
+            SUBMITTED -> NOT_SUBMITTED
+        }
     }
 
+    fun normalizeFor(type: WorkType): WorkStatus =
+        if (this == READY_TO_DEFEND && !type.supportsReadyToDefend) NOT_SUBMITTED else this
+
     companion object {
+        fun allowedFor(type: WorkType): List<WorkStatus> =
+            if (type.supportsReadyToDefend) {
+                listOf(NOT_SUBMITTED, READY_TO_DEFEND, SUBMITTED)
+            } else {
+                listOf(NOT_SUBMITTED, SUBMITTED)
+            }
+
         fun fromRaw(raw: String?): WorkStatus =
             entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: NOT_SUBMITTED
     }
@@ -29,7 +45,12 @@ enum class WorkType {
     PRACTICE,
     OTHER;
 
+    val supportsReadyToDefend: Boolean
+        get() = this == LAB || this == PRACTICE
+
     companion object {
+        val PRIMARY_TYPES: List<WorkType> = listOf(LAB, PRACTICE, OTHER)
+
         fun fromRaw(raw: String?): WorkType =
             entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: LAB
     }
@@ -267,6 +288,61 @@ enum class QuietHoursBehavior {
     BEFORE
 }
 
+@Serializable
+data class PairTimeSlot(
+    val number: Int,
+    val startMinutes: Int,
+    val endMinutes: Int
+) {
+    val startHour: Int get() = (startMinutes.coerceIn(0, 1439)) / 60
+    val startMinute: Int get() = (startMinutes.coerceIn(0, 1439)) % 60
+    val endHour: Int get() = (endMinutes.coerceIn(0, 1439)) / 60
+    val endMinute: Int get() = (endMinutes.coerceIn(0, 1439)) % 60
+
+    fun formatted(): String =
+        "%02d:%02d–%02d:%02d".format(Locale.US, startHour, startMinute, endHour, endMinute)
+}
+
+object PairTimeDefaults {
+    const val PAIR_COUNT = 7
+
+    val DEFAULT_PAIRS: List<PairTimeSlot> = listOf(
+        PairTimeSlot(1, 8 * 60 + 0, 9 * 60 + 35),    // 08:00–09:35
+        PairTimeSlot(2, 9 * 60 + 55, 11 * 60 + 30),  // 09:55–11:30
+        PairTimeSlot(3, 11 * 60 + 50, 13 * 60 + 25), // 11:50–13:25
+        PairTimeSlot(4, 13 * 60 + 45, 15 * 60 + 20), // 13:45–15:20
+        PairTimeSlot(5, 15 * 60 + 30, 17 * 60 + 5),  // 15:30–17:05
+        PairTimeSlot(6, 17 * 60 + 15, 19 * 60 + 0),  // 17:15–19:00
+        PairTimeSlot(7, 19 * 60 + 10, 20 * 60 + 45)  // 19:10–20:45
+    )
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun normalize(slots: List<PairTimeSlot>): List<PairTimeSlot> {
+        val byNum = slots.associateBy { it.number }
+        return DEFAULT_PAIRS.map { def ->
+            val found = byNum[def.number]
+            if (found != null) {
+                found.copy(
+                    startMinutes = found.startMinutes.coerceIn(0, 1439),
+                    endMinutes = found.endMinutes.coerceIn(0, 1439)
+                )
+            } else {
+                def
+            }
+        }
+    }
+
+    fun encode(slots: List<PairTimeSlot>): String =
+        runCatching { json.encodeToString(normalize(slots)) }.getOrDefault("[]")
+
+    fun decode(raw: String?): List<PairTimeSlot> {
+        if (raw.isNullOrBlank()) return DEFAULT_PAIRS
+        return runCatching { normalize(json.decodeFromString<List<PairTimeSlot>>(raw)) }
+            .getOrDefault(DEFAULT_PAIRS)
+    }
+}
+
 object LabTrackConstants {
     const val DEFAULT_NOTIFY_HOUR = 18
     const val DEFAULT_NOTIFY_MINUTE = 0
@@ -295,6 +371,8 @@ data class AppSettings(
     val weekParityAnchor: WeekParity = WeekParity.UPPER,
     /** Epoch day of a Monday used as the parity anchor. 0 means derive from ISO week parity. */
     val weekParityAnchorEpochDay: Long = 0L,
+    val classScheduleEnabled: Boolean = false,
+    val classPairTimes: List<PairTimeSlot> = PairTimeDefaults.DEFAULT_PAIRS,
     val defaultNotifyHour: Int = LabTrackConstants.DEFAULT_NOTIFY_HOUR,
     val defaultNotifyMinute: Int = LabTrackConstants.DEFAULT_NOTIFY_MINUTE,
     val remindDayBeforeClass: Boolean = true,

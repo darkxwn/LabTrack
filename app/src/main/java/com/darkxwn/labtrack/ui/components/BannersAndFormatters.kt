@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.model.AppLanguage
+import com.darkxwn.labtrack.domain.model.PairTimeSlot
+import com.darkxwn.labtrack.domain.model.ScheduleSlot
 import com.darkxwn.labtrack.domain.model.WeekParity
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.domain.model.WorkType
@@ -227,6 +229,31 @@ fun weekParityLabel(parity: WeekParity): String = stringResource(
         WeekParity.BOTH -> R.string.week_both
     }
 )
+
+@Composable
+fun scheduleSlotText(
+    slot: ScheduleSlot,
+    language: AppLanguage,
+    classScheduleEnabled: Boolean,
+    classPairTimes: List<PairTimeSlot>,
+    fullDayName: Boolean = false
+): String {
+    val day = if (fullDayName) {
+        dayOfWeekFullLabel(slot.dayOfWeek, language)
+    } else {
+        dayOfWeekShortLabel(slot.dayOfWeek, language)
+    }
+    val parity = weekParityLabel(slot.weekParity)
+    val base = if (fullDayName) "$day • $parity" else "$parity • $day"
+    if (!classScheduleEnabled || slot.pairNumber == null) return base
+    val pairSlot = classPairTimes.firstOrNull { it.number == slot.pairNumber }
+    val pairPart = if (pairSlot != null) {
+        stringResource(R.string.schedule_pair_with_time, pairSlot.number, pairSlot.formatted())
+    } else {
+        stringResource(R.string.schedule_pair_short, slot.pairNumber)
+    }
+    return "$base • $pairPart"
+}
 
 @Composable
 fun statusColors(status: WorkStatus): Triple<Color, Color, Color> {

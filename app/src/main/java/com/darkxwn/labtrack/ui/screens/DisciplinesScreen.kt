@@ -53,12 +53,12 @@ import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
+import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.ui.MainUiState
 import com.darkxwn.labtrack.ui.components.DisciplineLinearProgressBar
-import com.darkxwn.labtrack.ui.components.dayOfWeekShortLabel
+import com.darkxwn.labtrack.ui.components.scheduleSlotText
 import com.darkxwn.labtrack.ui.components.statusColors
-import com.darkxwn.labtrack.ui.components.weekParityLabel
 import com.darkxwn.labtrack.ui.components.workStatusLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,7 +76,7 @@ fun DisciplinesScreen(
     val completedDisciplines = remember(uiState.disciplines) {
         uiState.disciplines.filter { it.isAllDone }
     }
-    val progressBarMode = uiState.settings.disciplineProgressBarMode
+    val settings = uiState.settings
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -168,8 +168,10 @@ fun DisciplinesScreen(
                 ) { item ->
                     DisciplineCard(
                         item = item,
-                        language = uiState.settings.language,
-                        progressBarMode = progressBarMode,
+                        language = settings.language,
+                        progressBarMode = settings.disciplineProgressBarMode,
+                        classScheduleEnabled = settings.classScheduleEnabled,
+                        classPairTimes = settings.classPairTimes,
                         onClick = { onDisciplineClick(item.discipline.id) }
                     )
                 }
@@ -199,7 +201,7 @@ fun DisciplinesScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = stringResource(R.string.disciplines_completed_section, completedDisciplines.size),
+                                    text = stringResource(R.string.disciplines_completed_section),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = submittedColors.first
@@ -218,8 +220,10 @@ fun DisciplinesScreen(
                     ) { item ->
                         DisciplineCard(
                             item = item,
-                            language = uiState.settings.language,
-                            progressBarMode = progressBarMode,
+                            language = settings.language,
+                            progressBarMode = settings.disciplineProgressBarMode,
+                            classScheduleEnabled = settings.classScheduleEnabled,
+                            classPairTimes = settings.classPairTimes,
                             onClick = { onDisciplineClick(item.discipline.id) }
                         )
                     }
@@ -235,6 +239,8 @@ private fun DisciplineCard(
     item: DisciplineWithWorks,
     language: AppLanguage,
     progressBarMode: DisciplineProgressBarMode,
+    classScheduleEnabled: Boolean,
+    classPairTimes: List<PairTimeSlot>,
     onClick: () -> Unit
 ) {
     val discipline = item.discipline
@@ -244,17 +250,10 @@ private fun DisciplineCard(
 
     val regularWorks = item.regularWorks
     val courseworkWorks = item.courseworkWorks
-    val barTotal = if (regularWorks.isNotEmpty()) regularWorks.size else item.totalCount
-    val barSubmitted = if (regularWorks.isNotEmpty()) {
-        regularWorks.count { it.status == WorkStatus.SUBMITTED }
-    } else {
-        item.submittedCount
-    }
-    val barReady = if (regularWorks.isNotEmpty()) {
-        regularWorks.count { it.status == WorkStatus.READY_TO_DEFEND }
-    } else {
-        item.readyCount
-    }
+    val barWorks = if (regularWorks.isNotEmpty()) regularWorks else item.works
+    val barTotal = barWorks.size
+    val barSubmitted = barWorks.count { it.status == WorkStatus.SUBMITTED }
+    val barReady = barWorks.count { it.status == WorkStatus.READY_TO_DEFEND }
 
     val progressPct = if (item.totalCount == 0) 0 else (item.submittedCount * 100) / item.totalCount
 
@@ -263,11 +262,6 @@ private fun DisciplineCard(
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
-    val cardBorder = if (isDone) {
-        BorderStroke(1.dp, submittedColors.first.copy(alpha = 0.38f))
-    } else {
-        null
-    }
     val titleColor = if (isDone) submittedColors.third else MaterialTheme.colorScheme.onSurface
     val subtextColor = if (isDone) submittedColors.third.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
     val primaryBarColor = if (isDone) submittedColors.first else MaterialTheme.colorScheme.primary
@@ -275,7 +269,6 @@ private fun DisciplineCard(
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = cardContainerColor),
-        border = cardBorder,
         shape = RoundedCornerShape(22.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -333,6 +326,7 @@ private fun DisciplineCard(
                     ready = barReady,
                     total = barTotal,
                     mode = progressBarMode,
+                    works = barWorks,
                     height = 8.dp,
                     submittedColor = primaryBarColor,
                     trackColor = if (isDone) {
@@ -438,7 +432,13 @@ private fun DisciplineCard(
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
-                                    text = "${weekParityLabel(slot.weekParity)} • ${dayOfWeekShortLabel(slot.dayOfWeek, language)}",
+                                    text = scheduleSlotText(
+                                        slot = slot,
+                                        language = language,
+                                        classScheduleEnabled = classScheduleEnabled,
+                                        classPairTimes = classPairTimes,
+                                        fullDayName = false
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = subtextColor
                                 )

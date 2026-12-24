@@ -21,6 +21,8 @@ import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.FontScaleRange
 import com.darkxwn.labtrack.domain.model.LabTrackConstants
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
+import com.darkxwn.labtrack.domain.model.PairTimeDefaults
+import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.PaletteStyle
 import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
 import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
@@ -55,6 +57,8 @@ class SettingsRepository(private val context: Context) {
         val DISCIPLINE_PROGRESS_BAR_MODE = stringPreferencesKey("discipline_progress_bar_mode")
         val WEEK_PARITY_ANCHOR = stringPreferencesKey("week_parity_anchor")
         val WEEK_PARITY_ANCHOR_EPOCH_DAY = longPreferencesKey("week_parity_anchor_epoch_day")
+        val CLASS_SCHEDULE_ENABLED = booleanPreferencesKey("class_schedule_enabled")
+        val CLASS_PAIR_TIMES = stringPreferencesKey("class_pair_times")
         val DEFAULT_NOTIFY_HOUR = intPreferencesKey("default_notify_hour")
         val DEFAULT_NOTIFY_MINUTE = intPreferencesKey("default_notify_minute")
         val REMIND_DAY_BEFORE_CLASS = booleanPreferencesKey("remind_day_before_class")
@@ -94,6 +98,8 @@ class SettingsRepository(private val context: Context) {
             disciplineProgressBarMode = DisciplineProgressBarMode.fromRaw(prefs[Keys.DISCIPLINE_PROGRESS_BAR_MODE]),
             weekParityAnchor = WeekParity.binaryFromRaw(prefs[Keys.WEEK_PARITY_ANCHOR]),
             weekParityAnchorEpochDay = prefs[Keys.WEEK_PARITY_ANCHOR_EPOCH_DAY] ?: 0L,
+            classScheduleEnabled = prefs[Keys.CLASS_SCHEDULE_ENABLED] ?: false,
+            classPairTimes = PairTimeDefaults.decode(prefs[Keys.CLASS_PAIR_TIMES]),
             defaultNotifyHour = (prefs[Keys.DEFAULT_NOTIFY_HOUR] ?: LabTrackConstants.DEFAULT_NOTIFY_HOUR).coerceIn(0, 23),
             defaultNotifyMinute = (prefs[Keys.DEFAULT_NOTIFY_MINUTE] ?: LabTrackConstants.DEFAULT_NOTIFY_MINUTE).coerceIn(0, 59),
             remindDayBeforeClass = prefs[Keys.REMIND_DAY_BEFORE_CLASS] ?: true,
@@ -236,6 +242,16 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun setClassScheduleEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs -> prefs[Keys.CLASS_SCHEDULE_ENABLED] = enabled }
+    }
+
+    suspend fun setClassPairTimes(pairs: List<PairTimeSlot>) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.CLASS_PAIR_TIMES] = PairTimeDefaults.encode(pairs)
+        }
+    }
+
     suspend fun setDefaultNotifyTime(hour: Int, minute: Int) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.DEFAULT_NOTIFY_HOUR] = hour.coerceIn(0, 23)
@@ -302,6 +318,8 @@ class SettingsRepository(private val context: Context) {
                 WeekParity.UPPER.name
             }
             prefs[Keys.WEEK_PARITY_ANCHOR_EPOCH_DAY] = imported.weekParityAnchorEpochDay
+            prefs[Keys.CLASS_SCHEDULE_ENABLED] = imported.classScheduleEnabled
+            prefs[Keys.CLASS_PAIR_TIMES] = PairTimeDefaults.encode(imported.classPairTimes)
             prefs[Keys.DEFAULT_NOTIFY_HOUR] = imported.defaultNotifyHour.coerceIn(0, 23)
             prefs[Keys.DEFAULT_NOTIFY_MINUTE] = imported.defaultNotifyMinute.coerceIn(0, 59)
             prefs[Keys.REMIND_DAY_BEFORE_CLASS] = imported.remindDayBeforeClass

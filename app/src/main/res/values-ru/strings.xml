@@ -28,8 +28,10 @@
     <string name="status_submitted_short">сдано</string>
 
     <string name="work_type_lab">Лабораторная</string>
+    <string name="work_type_lab_plural">Лаб.</string>
     <string name="work_type_coursework">Курсовая</string>
     <string name="work_type_practice">Практическая</string>
+    <string name="work_type_practice_plural">Практ.</string>
     <string name="work_type_other">Другое</string>
 
     <string name="work_prefix_lab">ЛР</string>
@@ -42,11 +44,11 @@
     <!-- Week Parity -->
     <string name="week_upper">Верхняя</string>
     <string name="week_lower">Нижняя</string>
-    <string name="week_both">Обе</string>
+    <string name="week_both">Каждая</string>
 
     <!-- Home Screen -->
     <string name="home_progress_title">Общий прогресс</string>
-    <string name="home_progress_subtitle">Сдано %1$d из %2$d • дисциплин: %3$d</string>
+    <string name="home_progress_disciplines_count">Дисциплин: %1$d</string>
     <string name="home_progress_subtitle_empty">Добавьте дисциплины и работы для учёта прогресса</string>
     <string name="home_progress_toggle_mode_desc">Переключить вид «К защите»</string>
     <string name="home_progress_ready_chip_label">Готово к защите</string>
@@ -61,7 +63,7 @@
     <string name="empty_disciplines_subtitle">Нажмите +, чтобы добавить дисциплину, её расписание и список работ.</string>
     <string name="discipline_progress_short">Сдано: %1$d из %2$d</string>
     <string name="discipline_all_done">Все работы сданы</string>
-    <string name="disciplines_completed_section">Сдано (%1$d)</string>
+    <string name="disciplines_completed_section">Сдано</string>
 
     <!-- Detail Screen -->
     <string name="detail_discipline_not_found">Дисциплина не найдена</string>
@@ -77,6 +79,8 @@
     <string name="add_work_count_label">Количество</string>
     <string name="field_work_title_label">Название</string>
     <string name="field_note_label">Заметка</string>
+    <string name="field_status_label">Статус</string>
+    <string name="field_work_type_label">Тип работы</string>
 
     <!-- Editor Screen -->
     <string name="editor_discipline_title_new">Новая дисциплина</string>
@@ -89,7 +93,9 @@
     <string name="editor_section_schedule">Расписание</string>
     <string name="editor_section_initial_works">Начальный список работ</string>
     <string name="editor_has_coursework_label">Курсовая</string>
-    <string name="editor_has_coursework_hint">Добавить опциональную курсовую работу</string>
+    <string name="editor_has_coursework_hint">Одна опциональная курсовая на семестр</string>
+    <string name="editor_pair_optional_label">Номер пары (необязательно)</string>
+    <string name="editor_pair_none">Без пары</string>
     <string name="action_add_teacher">Преподаватель</string>
     <string name="action_add_note">Заметка</string>
 
@@ -120,6 +126,13 @@
     <string name="bar_mode_status_groups">По статусам</string>
     <string name="bar_mode_per_work">По работам</string>
     <string name="schedule_settings_week_hint">Чётность недели меняется автоматически каждый понедельник и влияет на метки в календаре и напоминания о парах.</string>
+    <string name="schedule_section_pairs">Расписание пар</string>
+    <string name="schedule_enable_pairs_title">Включить расписание пар</string>
+    <string name="schedule_enable_pairs_desc">Позволяет опционально выбирать номер пары (1–7) для дисциплины</string>
+    <string name="schedule_pair_short">%1$d пара</string>
+    <string name="schedule_pair_with_time">%1$d пара (%2$s)</string>
+    <string name="schedule_pair_start_title">Начало %1$d пары</string>
+    <string name="schedule_pair_end_title">Конец %1$d пары</string>
 
     <!-- Theme Settings -->
     <string name="theme_section_appearance">Оформление</string>

@@ -5,6 +5,7 @@ import com.darkxwn.labtrack.domain.model.AppSettings
 import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
+import com.darkxwn.labtrack.domain.model.PairTimeDefaults
 import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
 import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
 import com.darkxwn.labtrack.domain.model.ScheduleSlot
@@ -196,5 +197,23 @@ class LabTrackLogicAndBackupTest {
             )
         )
         assertTrue(done.isAllDone)
+    }
+
+    @Test
+    fun courseworkAndOtherOnlyAllowSubmittedOrNotSubmitted() {
+        assertEquals(listOf(WorkStatus.NOT_SUBMITTED, WorkStatus.SUBMITTED), WorkStatus.allowedFor(WorkType.COURSEWORK))
+        assertEquals(listOf(WorkStatus.NOT_SUBMITTED, WorkStatus.SUBMITTED), WorkStatus.allowedFor(WorkType.OTHER))
+        assertEquals(WorkStatus.SUBMITTED, WorkStatus.NOT_SUBMITTED.next(WorkType.COURSEWORK))
+        assertEquals(WorkStatus.NOT_SUBMITTED, WorkStatus.SUBMITTED.next(WorkType.OTHER))
+        assertEquals(WorkStatus.READY_TO_DEFEND, WorkStatus.NOT_SUBMITTED.next(WorkType.LAB))
+        assertEquals(WorkStatus.NOT_SUBMITTED, WorkStatus.READY_TO_DEFEND.normalizeFor(WorkType.COURSEWORK))
+    }
+
+    @Test
+    fun defaultPairTimesContainSevenSlotsWithExpectedTimes() {
+        assertEquals(7, PairTimeDefaults.DEFAULT_PAIRS.size)
+        assertEquals("08:00–09:35", PairTimeDefaults.DEFAULT_PAIRS[0].formatted())
+        assertEquals("09:55–11:30", PairTimeDefaults.DEFAULT_PAIRS[1].formatted())
+        assertEquals("17:15–19:00", PairTimeDefaults.DEFAULT_PAIRS[5].formatted())
     }
 }

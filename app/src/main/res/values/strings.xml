@@ -28,8 +28,10 @@
     <string name="status_submitted_short">submitted</string>
 
     <string name="work_type_lab">Lab</string>
+    <string name="work_type_lab_plural">Labs</string>
     <string name="work_type_coursework">Coursework</string>
     <string name="work_type_practice">Practice</string>
+    <string name="work_type_practice_plural">Practices</string>
     <string name="work_type_other">Other</string>
 
     <string name="work_prefix_lab">Lab</string>
@@ -42,11 +44,11 @@
     <!-- Week Parity -->
     <string name="week_upper">Upper</string>
     <string name="week_lower">Lower</string>
-    <string name="week_both">Both</string>
+    <string name="week_both">Every</string>
 
     <!-- Home Screen -->
     <string name="home_progress_title">Overall progress</string>
-    <string name="home_progress_subtitle">%1$d of %2$d submitted • %3$d subjects</string>
+    <string name="home_progress_disciplines_count">Subjects: %1$d</string>
     <string name="home_progress_subtitle_empty">Add subjects and works to track progress</string>
     <string name="home_progress_toggle_mode_desc">Switch display mode for ready-to-defend works</string>
     <string name="home_progress_ready_chip_label">Ready to defend</string>
@@ -61,7 +63,7 @@
     <string name="empty_disciplines_subtitle">Tap + in the bottom-right corner to add a subject, its schedule, and works.</string>
     <string name="discipline_progress_short">Submitted: %1$d of %2$d</string>
     <string name="discipline_all_done">All works submitted</string>
-    <string name="disciplines_completed_section">Completed (%1$d)</string>
+    <string name="disciplines_completed_section">Completed</string>
 
     <!-- Detail Screen -->
     <string name="detail_discipline_not_found">Subject not found</string>
@@ -77,6 +79,8 @@
     <string name="add_work_count_label">Count</string>
     <string name="field_work_title_label">Title</string>
     <string name="field_note_label">Note</string>
+    <string name="field_status_label">Status</string>
+    <string name="field_work_type_label">Work type</string>
 
     <!-- Editor Screen -->
     <string name="editor_discipline_title_new">New subject</string>
@@ -89,7 +93,9 @@
     <string name="editor_section_schedule">Schedule</string>
     <string name="editor_section_initial_works">Initial works</string>
     <string name="editor_has_coursework_label">Coursework</string>
-    <string name="editor_has_coursework_hint">Add an optional coursework item</string>
+    <string name="editor_has_coursework_hint">One optional coursework per semester</string>
+    <string name="editor_pair_optional_label">Class slot (optional)</string>
+    <string name="editor_pair_none">None</string>
     <string name="action_add_teacher">Instructor</string>
     <string name="action_add_note">Note</string>
 
@@ -120,6 +126,13 @@
     <string name="bar_mode_status_groups">By status</string>
     <string name="bar_mode_per_work">Per work</string>
     <string name="schedule_settings_week_hint">Week parity alternates automatically every Monday and controls class dots on the calendar and reminders.</string>
+    <string name="schedule_section_pairs">Class timetable</string>
+    <string name="schedule_enable_pairs_title">Enable class slots</string>
+    <string name="schedule_enable_pairs_desc">Allow picking a class number (1–7) in subject schedules</string>
+    <string name="schedule_pair_short">Class %1$d</string>
+    <string name="schedule_pair_with_time">Class %1$d (%2$s)</string>
+    <string name="schedule_pair_start_title">Class %1$d start</string>
+    <string name="schedule_pair_end_title">Class %1$d end</string>
 
     <!-- Theme Settings -->
     <string name="theme_section_appearance">Appearance</string>

@@ -1,7 +1,7 @@
 package com.darkxwn.labtrack.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -25,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
@@ -32,10 +34,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,6 +59,7 @@ import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
+import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.WorkItem
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.domain.model.WorkType
@@ -62,20 +67,21 @@ import com.darkxwn.labtrack.ui.components.CircularGlassIconButton
 import com.darkxwn.labtrack.ui.components.DisciplineLinearProgressBar
 import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
-import com.darkxwn.labtrack.ui.components.dayOfWeekFullLabel
+import com.darkxwn.labtrack.ui.components.scheduleSlotText
 import com.darkxwn.labtrack.ui.components.statusColors
-import com.darkxwn.labtrack.ui.components.weekParityLabel
 import com.darkxwn.labtrack.ui.components.workStatusLabel
 import com.darkxwn.labtrack.ui.components.workTypeDefaultPrefix
 import com.darkxwn.labtrack.ui.components.workTypeLabel
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DisciplineDetailScreen(
     item: DisciplineWithWorks?,
     language: AppLanguage,
     liquidGlassLevel: LiquidGlassLevel,
     progressBarMode: DisciplineProgressBarMode,
+    classScheduleEnabled: Boolean,
+    classPairTimes: List<PairTimeSlot>,
     onEditClick: () -> Unit,
     onWorkStatusChange: (Long, WorkStatus) -> Unit,
     onSaveWork: (WorkItem) -> Unit,
@@ -85,7 +91,6 @@ fun DisciplineDetailScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedTypeFilter by remember { mutableStateOf<WorkType?>(null) }
     var editingWork by remember { mutableStateOf<WorkItem?>(null) }
     var showAddWorkDialog by remember { mutableStateOf(false) }
     var showDeleteDisciplineDialog by remember { mutableStateOf(false) }
@@ -127,10 +132,7 @@ fun DisciplineDetailScreen(
         val discipline = item.discipline
         val progressPct = if (item.totalCount == 0) 0 else (item.submittedCount * 100) / item.totalCount
         val submittedColors = statusColors(WorkStatus.SUBMITTED)
-        val filteredWorks = remember(item.works, selectedTypeFilter) {
-            if (selectedTypeFilter == null) item.works
-            else item.works.filter { it.type == selectedTypeFilter }
-        }
+        val hasAnyDefenseWorks = item.works.any { it.type.supportsReadyToDefend }
 
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -187,8 +189,14 @@ fun DisciplineDetailScreen(
                         ready = item.readyCount,
                         total = item.totalCount,
                         mode = progressBarMode,
+                        works = item.works,
                         height = 9.dp,
-                        submittedColor = if (item.isAllDone) submittedColors.first else MaterialTheme.colorScheme.primary
+                        submittedColor = if (item.isAllDone) submittedColors.first else MaterialTheme.colorScheme.primary,
+                        trackColor = if (item.isAllDone) {
+                            submittedColors.first.copy(alpha = 0.2f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        }
                     )
 
                     Row(
@@ -198,16 +206,21 @@ fun DisciplineDetailScreen(
                         MiniStatusCounter(
                             status = WorkStatus.SUBMITTED,
                             count = item.submittedCount,
+                            onCompletedCard = item.isAllDone,
                             modifier = Modifier.weight(1f)
                         )
-                        MiniStatusCounter(
-                            status = WorkStatus.READY_TO_DEFEND,
-                            count = item.readyCount,
-                            modifier = Modifier.weight(1f)
-                        )
+                        if (hasAnyDefenseWorks) {
+                            MiniStatusCounter(
+                                status = WorkStatus.READY_TO_DEFEND,
+                                count = item.readyCount,
+                                onCompletedCard = item.isAllDone,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                         MiniStatusCounter(
                             status = WorkStatus.NOT_SUBMITTED,
                             count = item.notSubmittedCount,
+                            onCompletedCard = item.isAllDone,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -222,9 +235,7 @@ fun DisciplineDetailScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = RoundedCornerShape(18.dp)
                 ) {
                     Column(
@@ -245,7 +256,13 @@ fun DisciplineDetailScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "${dayOfWeekFullLabel(slot.dayOfWeek, language)} • ${weekParityLabel(slot.weekParity)}",
+                                    text = scheduleSlotText(
+                                        slot = slot,
+                                        language = language,
+                                        classScheduleEnabled = classScheduleEnabled,
+                                        classPairTimes = classPairTimes,
+                                        fullDayName = true
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -273,27 +290,7 @@ fun DisciplineDetailScreen(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = selectedTypeFilter == null,
-                    onClick = { selectedTypeFilter = null },
-                    label = { Text(stringResource(R.string.filter_all)) }
-                )
-                WorkType.entries.forEach { type ->
-                    FilterChip(
-                        selected = selectedTypeFilter == type,
-                        onClick = { selectedTypeFilter = if (selectedTypeFilter == type) null else type },
-                        label = { Text(workTypeLabel(type)) }
-                    )
-                }
-            }
-
-            if (filteredWorks.isEmpty()) {
+            if (item.works.isEmpty()) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = RoundedCornerShape(18.dp),
@@ -312,7 +309,7 @@ fun DisciplineDetailScreen(
                     shape = RoundedCornerShape(20.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        filteredWorks.forEachIndexed { idx, work ->
+                        item.works.forEachIndexed { idx, work ->
                             if (idx > 0) {
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
@@ -321,7 +318,7 @@ fun DisciplineDetailScreen(
                             }
                             WorkRowItem(
                                 work = work,
-                                onCycleStatus = { onWorkStatusChange(work.id, work.status.next()) },
+                                onCycleStatus = { onWorkStatusChange(work.id, work.status.next(work.type)) },
                                 onClick = { editingWork = work }
                             )
                         }
@@ -332,7 +329,11 @@ fun DisciplineDetailScreen(
     }
 
     if (showAddWorkDialog && item != null) {
+        val defaultPrimaryType = item.regularWorks.firstOrNull()?.type ?: WorkType.LAB
+        val alreadyHasCoursework = item.courseworkWorks.isNotEmpty()
         AddWorkDialog(
+            defaultType = defaultPrimaryType,
+            hasCourseworkAlready = alreadyHasCoursework,
             onDismiss = { showAddWorkDialog = false },
             onAddSingle = { type, title, note ->
                 onSaveWork(
@@ -354,7 +355,7 @@ fun DisciplineDetailScreen(
     }
 
     editingWork?.let { work ->
-        EditWorkDialog(
+        EditWorkBottomSheet(
             work = work,
             onDismiss = { editingWork = null },
             onSave = { updated ->
@@ -393,9 +394,22 @@ fun DisciplineDetailScreen(
 }
 
 @Composable
-private fun MiniStatusCounter(status: WorkStatus, count: Int, modifier: Modifier = Modifier) {
+private fun MiniStatusCounter(
+    status: WorkStatus,
+    count: Int,
+    onCompletedCard: Boolean,
+    modifier: Modifier = Modifier
+) {
     val colors = statusColors(status)
-    Surface(shape = RoundedCornerShape(12.dp), color = colors.second, modifier = modifier) {
+    // Ensure the Submitted capsule always contrasts crisply against the green completed card!
+    val bgColor = if (onCompletedCard && status == WorkStatus.SUBMITTED) {
+        colors.first.copy(alpha = 0.22f)
+    } else if (onCompletedCard) {
+        MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.65f)
+    } else {
+        colors.second
+    }
+    Surface(shape = RoundedCornerShape(12.dp), color = bgColor, modifier = modifier) {
         Column(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -442,36 +456,50 @@ private fun WorkRowItem(work: WorkItem, onCycleStatus: () -> Unit, onClick: () -
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddWorkDialog(
+    defaultType: WorkType,
+    hasCourseworkAlready: Boolean,
     onDismiss: () -> Unit,
     onAddSingle: (WorkType, String, String) -> Unit,
     onAddBatch: (WorkType, String, Int) -> Unit
 ) {
     var batchMode by remember { mutableStateOf(true) }
-    var selectedType by remember { mutableStateOf(WorkType.LAB) }
+    var selectedType by remember { mutableStateOf(defaultType) }
     var count by remember { mutableIntStateOf(4) }
     var titleInput by remember { mutableStateOf("") }
     var noteInput by remember { mutableStateOf("") }
     val defaultPrefix = workTypeDefaultPrefix(selectedType)
+    val allowedTypes = remember(hasCourseworkAlready) {
+        if (hasCourseworkAlready) WorkType.PRIMARY_TYPES else WorkType.entries
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dialog_add_work_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                LabTrackSegmentedControl(
-                    options = listOf(
-                        true to stringResource(R.string.add_work_mode_batch),
-                        false to stringResource(R.string.add_work_mode_single)
-                    ),
-                    selected = batchMode,
-                    onSelect = { batchMode = it }
-                )
+                if (selectedType != WorkType.COURSEWORK) {
+                    LabTrackSegmentedControl(
+                        options = listOf(
+                            true to stringResource(R.string.add_work_mode_batch),
+                            false to stringResource(R.string.add_work_mode_single)
+                        ),
+                        selected = batchMode,
+                        onSelect = { batchMode = it }
+                    )
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    WorkType.entries.forEach { type ->
-                        FilterChip(selected = selectedType == type, onClick = { selectedType = type }, label = { Text(workTypeLabel(type)) })
+                    allowedTypes.forEach { type ->
+                        FilterChip(
+                            selected = selectedType == type,
+                            onClick = {
+                                selectedType = type
+                                if (type == WorkType.COURSEWORK) batchMode = false
+                            },
+                            label = { Text(workTypeLabel(type)) }
+                        )
                     }
                 }
-                if (batchMode) {
+                if (batchMode && selectedType != WorkType.COURSEWORK) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(text = stringResource(R.string.add_work_count_label), style = MaterialTheme.typography.bodyMedium)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -502,8 +530,11 @@ private fun AddWorkDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (batchMode) onAddBatch(selectedType, defaultPrefix, count)
-                    else onAddSingle(selectedType, titleInput.trim().ifEmpty { defaultPrefix }, noteInput.trim())
+                    if (batchMode && selectedType != WorkType.COURSEWORK) {
+                        onAddBatch(selectedType, defaultPrefix, count)
+                    } else {
+                        onAddSingle(selectedType, titleInput.trim().ifEmpty { defaultPrefix }, noteInput.trim())
+                    }
                 }
             ) { Text(stringResource(R.string.action_add)) }
         },
@@ -513,59 +544,161 @@ private fun AddWorkDialog(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun EditWorkDialog(
+private fun EditWorkBottomSheet(
     work: WorkItem,
     onDismiss: () -> Unit,
     onSave: (WorkItem) -> Unit,
     onDelete: () -> Unit
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var title by remember(work.id) { mutableStateOf(work.title) }
     var type by remember(work.id) { mutableStateOf(work.type) }
-    var status by remember(work.id) { mutableStateOf(work.status) }
+    var status by remember(work.id) { mutableStateOf(work.status.normalizeFor(work.type)) }
     var note by remember(work.id) { mutableStateOf(work.note) }
+    val allowedStatuses = remember(type) { WorkStatus.allowedFor(type) }
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(text = stringResource(R.string.dialog_edit_work_title), modifier = Modifier.weight(1f))
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.dialog_edit_work_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = workTypeLabel(type),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.error)
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = stringResource(R.string.action_delete),
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
             }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.field_work_title_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    WorkStatus.entries.forEach { st ->
-                        FilterChip(selected = status == st, onClick = { status = st }, label = { Text(workStatusLabel(st)) })
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.field_status_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    allowedStatuses.forEach { st ->
+                        val isSelected = status == st
+                        val colors = statusColors(st)
+                        Surface(
+                            onClick = { status = st },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSelected) colors.second else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = if (isSelected) BorderStroke(1.5.dp, colors.first) else null,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = workStatusLabel(st),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) colors.third else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 12.dp)
+                            )
+                        }
                     }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            }
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                label = { Text(stringResource(R.string.field_work_title_label)) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = { Text(stringResource(R.string.field_note_label)) },
+                maxLines = 3,
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.field_work_type_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     WorkType.entries.forEach { t ->
-                        FilterChip(selected = type == t, onClick = { type = t }, label = { Text(workTypeLabel(t)) })
+                        FilterChip(
+                            selected = type == t,
+                            onClick = {
+                                type = t
+                                status = status.normalizeFor(t)
+                            },
+                            label = { Text(workTypeLabel(t)) }
+                        )
                     }
                 }
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text(stringResource(R.string.field_note_label)) },
-                    maxLines = 3,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                    modifier = Modifier.fillMaxWidth()
+            }
+
+            Button(
+                onClick = {
+                    onSave(
+                        work.copy(
+                            title = title.trim().ifEmpty { work.title },
+                            type = type,
+                            status = status.normalizeFor(type),
+                            note = note.trim()
+                        )
+                    )
+                },
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.action_save),
+                    fontWeight = FontWeight.SemiBold
                 )
             }
-        },
-        confirmButton = {
-            Button(onClick = { onSave(work.copy(title = title.trim().ifEmpty { work.title }, type = type, status = status, note = note.trim())) }) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
-    )
+    }
 }

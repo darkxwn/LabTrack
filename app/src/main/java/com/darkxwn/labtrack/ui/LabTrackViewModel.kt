@@ -26,6 +26,7 @@ import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
+import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.PaletteStyle
 import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
 import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
@@ -210,6 +211,20 @@ class LabTrackViewModel(
             val anchorMonday = WeekParityCalculator.mondayOf(LocalDate.now()).toEpochDay()
             settingsRepository.setCurrentWeekParity(anchorMonday, parity)
             repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setClassScheduleEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setClassScheduleEnabled(enabled) }
+    }
+
+    fun updateClassPairTime(updatedSlot: PairTimeSlot) {
+        viewModelScope.launch {
+            val current = uiState.value.settings.classPairTimes
+            val updated = current.map { slot ->
+                if (slot.number == updatedSlot.number) updatedSlot else slot
+            }
+            settingsRepository.setClassPairTimes(updated)
         }
     }
 

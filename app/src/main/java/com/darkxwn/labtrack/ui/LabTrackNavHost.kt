@@ -438,6 +438,8 @@ fun LabTrackAppScreen(
                                     settings = settings,
                                     today = uiState.today,
                                     onCurrentWeekParityChange = { viewModel.setCurrentWeekParity(it) },
+                                    onClassScheduleEnabledChange = { viewModel.setClassScheduleEnabled(it) },
+                                    onUpdateClassPairTime = { viewModel.updateClassPairTime(it) },
                                     onNavigateBack = { navController.popBackStack() }
                                 )
                             }
@@ -494,6 +496,8 @@ fun LabTrackAppScreen(
                                     language = settings.language,
                                     liquidGlassLevel = settings.liquidGlassLevel,
                                     progressBarMode = settings.disciplineProgressBarMode,
+                                    classScheduleEnabled = settings.classScheduleEnabled,
+                                    classPairTimes = settings.classPairTimes,
                                     onEditClick = { navController.navigate(EditorRoute.create(disciplineId)) },
                                     onWorkStatusChange = { workId, status -> viewModel.setWorkStatus(workId, status) },
                                     onSaveWork = { work -> viewModel.saveWorkItem(work) },
@@ -519,6 +523,8 @@ fun LabTrackAppScreen(
                                     disciplineId = disciplineId,
                                     language = settings.language,
                                     liquidGlassLevel = settings.liquidGlassLevel,
+                                    classScheduleEnabled = settings.classScheduleEnabled,
+                                    classPairTimes = settings.classPairTimes,
                                     loadDiscipline = { id -> viewModel.loadDiscipline(id) },
                                     onSave = { discipline, initialWorks ->
                                         viewModel.saveDiscipline(discipline, initialWorks) {

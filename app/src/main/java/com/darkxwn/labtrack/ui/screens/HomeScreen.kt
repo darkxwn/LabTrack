@@ -60,6 +60,7 @@ import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.logic.WeekParityCalculator
 import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
+import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.WeekParity
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.domain.update.AppReleaseInfo
@@ -113,11 +114,24 @@ fun HomeScreen(
         settings.weekParityAnchorEpochDay,
         settings.weekParityAnchor
     ) {
-        WeekParityCalculator.disciplinesOnDate(
+        val matching = WeekParityCalculator.disciplinesOnDate(
             items = uiState.disciplines,
             date = selectedDate,
             anchorEpochDay = settings.weekParityAnchorEpochDay,
             anchorParity = settings.weekParityAnchor
+        )
+        matching.sortedWith(
+            compareBy<DisciplineWithWorks>(
+                { item ->
+                    WeekParityCalculator.matchingSlotsForDate(
+                        item.discipline.schedule,
+                        selectedDate,
+                        settings.weekParityAnchorEpochDay,
+                        settings.weekParityAnchor
+                    ).mapNotNull { it.pairNumber }.minOrNull() ?: Int.MAX_VALUE
+                },
+                { it.discipline.name.lowercase(Locale.getDefault()) }
+            )
         )
     }
 
@@ -179,6 +193,8 @@ fun HomeScreen(
                 selectedDayDisciplines = selectedDayDisciplines,
                 anchorEpochDay = settings.weekParityAnchorEpochDay,
                 anchorParity = settings.weekParityAnchor,
+                classScheduleEnabled = settings.classScheduleEnabled,
+                classPairTimes = settings.classPairTimes,
                 language = settings.language,
                 onPreviousMonth = {
                     val prev = visibleMonth.minusMonths(1)
@@ -214,6 +230,8 @@ private fun ScheduleCalendarCard(
     selectedDayDisciplines: List<DisciplineWithWorks>,
     anchorEpochDay: Long,
     anchorParity: WeekParity,
+    classScheduleEnabled: Boolean,
+    classPairTimes: List<PairTimeSlot>,
     language: AppLanguage,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
@@ -495,8 +513,19 @@ private fun ScheduleCalendarCard(
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             selectedDayDisciplines.forEach { item ->
+                                val pairText = if (classScheduleEnabled) {
+                                    val pairNum = WeekParityCalculator.matchingSlotsForDate(
+                                        item.discipline.schedule,
+                                        selectedDate,
+                                        anchorEpochDay,
+                                        anchorParity
+                                    ).mapNotNull { it.pairNumber }.minOrNull()
+                                    val pairSlot = pairNum?.let { n -> classPairTimes.firstOrNull { it.number == n } }
+                                    pairSlot?.let { stringResource(R.string.schedule_pair_with_time, it.number, it.formatted()) }
+                                } else null
                                 HomeDayDisciplineCard(
                                     item = item,
+                                    pairSubtitle = pairText,
                                     onClick = { onDisciplineClick(item.discipline.id) }
                                 )
                             }
@@ -511,6 +540,7 @@ private fun ScheduleCalendarCard(
 @Composable
 private fun HomeDayDisciplineCard(
     item: DisciplineWithWorks,
+    pairSubtitle: String? = null,
     onClick: () -> Unit
 ) {
     val submittedColors = statusColors(WorkStatus.SUBMITTED)
@@ -545,15 +575,18 @@ private fun HomeDayDisciplineCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                val subtitle = if (item.isAllDone) {
+                val progressText = if (item.isAllDone) {
                     stringResource(R.string.discipline_all_done)
                 } else {
                     stringResource(R.string.discipline_progress_short, item.submittedCount, item.totalCount)
                 }
+                val subtitle = if (!pairSubtitle.isNullOrBlank()) "$pairSubtitle • $progressText" else progressText
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (item.isAllDone) submittedColors.third.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (item.isAllDone) submittedColors.third.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             if (item.readyCount > 0) {

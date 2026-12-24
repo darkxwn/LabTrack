@@ -173,7 +173,9 @@ class LabTrackRepository(
     }
 
     suspend fun updateWorkStatus(workId: Long, status: WorkStatus) {
-        workItemDao.updateStatus(workId, status.name, System.currentTimeMillis())
+        val existing = workItemDao.getById(workId) ?: return
+        val normalized = status.normalizeFor(WorkType.fromRaw(existing.type))
+        workItemDao.updateStatus(workId, normalized.name, System.currentTimeMillis())
         rescheduleAllAlarms()
     }
 

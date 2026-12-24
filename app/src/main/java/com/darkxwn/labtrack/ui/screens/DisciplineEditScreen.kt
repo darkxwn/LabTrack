@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -30,6 +32,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +64,7 @@ import com.darkxwn.labtrack.domain.model.AppLanguage
 import com.darkxwn.labtrack.domain.model.BaseAccentColor
 import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
+import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.ScheduleSlot
 import com.darkxwn.labtrack.domain.model.WeekParity
 import com.darkxwn.labtrack.domain.model.WorkItem
@@ -69,9 +73,8 @@ import com.darkxwn.labtrack.domain.model.WorkType
 import com.darkxwn.labtrack.ui.components.CircularGlassIconButton
 import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
-import com.darkxwn.labtrack.ui.components.dayOfWeekFullLabel
 import com.darkxwn.labtrack.ui.components.dayOfWeekShortLabel
-import com.darkxwn.labtrack.ui.components.weekParityLabel
+import com.darkxwn.labtrack.ui.components.scheduleSlotText
 import com.darkxwn.labtrack.ui.components.workTypeDefaultPrefix
 import com.darkxwn.labtrack.ui.components.workTypeLabel
 import java.util.UUID
@@ -82,6 +85,8 @@ fun DisciplineEditScreen(
     disciplineId: Long,
     language: AppLanguage,
     liquidGlassLevel: LiquidGlassLevel,
+    classScheduleEnabled: Boolean,
+    classPairTimes: List<PairTimeSlot>,
     loadDiscipline: suspend (Long) -> Discipline?,
     onSave: (Discipline, List<WorkItem>?) -> Unit,
     onDelete: (Long) -> Unit,
@@ -102,17 +107,15 @@ fun DisciplineEditScreen(
     // Schedule builder state
     var pendingParity by remember { mutableStateOf(WeekParity.UPPER) }
     var pendingDay by remember { mutableIntStateOf(1) }
+    var pendingPairNumber by remember { mutableStateOf<Int?>(null) }
 
-    // Initial works (only for new disciplines): counts + optional coursework toggle
-    var labCount by remember { mutableIntStateOf(0) }
-    var practiceCount by remember { mutableIntStateOf(0) }
-    var otherCount by remember { mutableIntStateOf(0) }
+    // Initial works (only for new disciplines): ONE primary type + optional 1 coursework
+    var primaryWorkType by remember { mutableStateOf(WorkType.LAB) }
+    var primaryWorkCount by remember { mutableIntStateOf(4) }
     var hasCoursework by remember { mutableStateOf(false) }
 
-    val labPrefix = workTypeDefaultPrefix(WorkType.LAB)
+    val primaryPrefix = workTypeDefaultPrefix(primaryWorkType)
     val courseworkPrefix = workTypeDefaultPrefix(WorkType.COURSEWORK)
-    val practicePrefix = workTypeDefaultPrefix(WorkType.PRACTICE)
-    val otherPrefix = workTypeDefaultPrefix(WorkType.OTHER)
 
     LaunchedEffect(disciplineId) {
         if (isEditing) {
@@ -167,31 +170,11 @@ fun DisciplineEditScreen(
                     val initialWorks: List<WorkItem>? = if (!isEditing) {
                         buildList<WorkItem> {
                             var order = 0
-                            repeat(labCount) { idx ->
+                            repeat(primaryWorkCount) { idx ->
                                 add(
                                     WorkItem(
-                                        type = WorkType.LAB,
-                                        title = "$labPrefix №${idx + 1}",
-                                        orderIndex = order++,
-                                        status = WorkStatus.NOT_SUBMITTED
-                                    )
-                                )
-                            }
-                            repeat(practiceCount) { idx ->
-                                add(
-                                    WorkItem(
-                                        type = WorkType.PRACTICE,
-                                        title = "$practicePrefix №${idx + 1}",
-                                        orderIndex = order++,
-                                        status = WorkStatus.NOT_SUBMITTED
-                                    )
-                                )
-                            }
-                            repeat(otherCount) { idx ->
-                                add(
-                                    WorkItem(
-                                        type = WorkType.OTHER,
-                                        title = "$otherPrefix №${idx + 1}",
+                                        type = primaryWorkType,
+                                        title = "$primaryPrefix №${idx + 1}",
                                         orderIndex = order++,
                                         status = WorkStatus.NOT_SUBMITTED
                                     )
@@ -218,10 +201,7 @@ fun DisciplineEditScreen(
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.action_save),
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text(text = stringResource(R.string.action_save), fontWeight = FontWeight.SemiBold)
             }
         },
         modifier = modifier
@@ -238,7 +218,7 @@ fun DisciplineEditScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedTextField(
                         value = name,
@@ -256,6 +236,28 @@ fun DisciplineEditScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    if (!showTeacherField || !showNoteField) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (!showTeacherField) {
+                                OptionalFieldChip(
+                                    icon = Icons.Rounded.Person,
+                                    label = stringResource(R.string.action_add_teacher),
+                                    onClick = { showTeacherField = true }
+                                )
+                            }
+                            if (!showNoteField) {
+                                OptionalFieldChip(
+                                    icon = Icons.Rounded.EditNote,
+                                    label = stringResource(R.string.action_add_note),
+                                    onClick = { showNoteField = true }
+                                )
+                            }
+                        }
+                    }
+
                     AnimatedVisibility(visible = showTeacherField) {
                         OutlinedTextField(
                             value = teacher,
@@ -272,7 +274,7 @@ fun DisciplineEditScreen(
                                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_cancel), modifier = Modifier.size(18.dp))
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                         )
                     }
 
@@ -292,30 +294,8 @@ fun DisciplineEditScreen(
                                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_cancel), modifier = Modifier.size(18.dp))
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                         )
-                    }
-
-                    if (!showTeacherField || !showNoteField) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (!showTeacherField) {
-                                OptionalFieldChip(
-                                    icon = Icons.Rounded.Person,
-                                    label = stringResource(R.string.action_add_teacher),
-                                    onClick = { showTeacherField = true }
-                                )
-                            }
-                            if (!showNoteField) {
-                                OptionalFieldChip(
-                                    icon = Icons.Rounded.EditNote,
-                                    label = stringResource(R.string.action_add_note),
-                                    onClick = { showNoteField = true }
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -334,32 +314,32 @@ fun DisciplineEditScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        WorkCountStepperRow(
-                            label = workTypeLabel(WorkType.LAB),
-                            count = labCount,
-                            onChange = { labCount = it }
+                        LabTrackSegmentedControl(
+                            options = listOf(
+                                WorkType.LAB to stringResource(R.string.work_type_lab_plural),
+                                WorkType.PRACTICE to stringResource(R.string.work_type_practice_plural),
+                                WorkType.OTHER to stringResource(R.string.work_type_other)
+                            ),
+                            selected = primaryWorkType,
+                            onSelect = { primaryWorkType = it }
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
                         WorkCountStepperRow(
-                            label = workTypeLabel(WorkType.PRACTICE),
-                            count = practiceCount,
-                            onChange = { practiceCount = it }
+                            label = stringResource(R.string.add_work_count_label),
+                            count = primaryWorkCount,
+                            onChange = { primaryWorkCount = it }
                         )
+
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                        WorkCountStepperRow(
-                            label = workTypeLabel(WorkType.OTHER),
-                            count = otherCount,
-                            onChange = { otherCount = it }
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(role = Role.Switch) { hasCoursework = !hasCoursework }
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -376,10 +356,7 @@ fun DisciplineEditScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
-                            Switch(
-                                checked = hasCoursework,
-                                onCheckedChange = { hasCoursework = it }
-                            )
+                            Switch(checked = hasCoursework, onCheckedChange = { hasCoursework = it })
                         }
                     }
                 }
@@ -444,15 +421,50 @@ fun DisciplineEditScreen(
                         }
                     }
 
+                    if (classScheduleEnabled) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = stringResource(R.string.editor_pair_optional_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                FilterChip(
+                                    selected = pendingPairNumber == null,
+                                    onClick = { pendingPairNumber = null },
+                                    label = { Text(stringResource(R.string.editor_pair_none)) }
+                                )
+                                classPairTimes.forEach { pair ->
+                                    FilterChip(
+                                        selected = pendingPairNumber == pair.number,
+                                        onClick = { pendingPairNumber = pair.number },
+                                        label = { Text("${pair.number}") }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     FilledTonalButton(
                         onClick = {
-                            val duplicate = schedule.any { it.weekParity == pendingParity && it.dayOfWeek == pendingDay }
+                            val chosenPair = if (classScheduleEnabled) pendingPairNumber else null
+                            val duplicate = schedule.any {
+                                it.weekParity == pendingParity &&
+                                    it.dayOfWeek == pendingDay &&
+                                    it.pairNumber == chosenPair
+                            }
                             if (!duplicate) {
                                 schedule.add(
                                     ScheduleSlot(
                                         id = UUID.randomUUID().toString(),
                                         weekParity = pendingParity,
-                                        dayOfWeek = pendingDay
+                                        dayOfWeek = pendingDay,
+                                        pairNumber = chosenPair
                                     )
                                 )
                             }
@@ -480,17 +492,19 @@ fun DisciplineEditScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "${dayOfWeekFullLabel(slot.dayOfWeek, language)} • ${weekParityLabel(slot.weekParity)}",
+                                            text = scheduleSlotText(
+                                                slot = slot,
+                                                language = language,
+                                                classScheduleEnabled = classScheduleEnabled,
+                                                classPairTimes = classPairTimes,
+                                                fullDayName = true
+                                            ),
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Medium,
                                             modifier = Modifier.weight(1f)
                                         )
                                         IconButton(onClick = { schedule.remove(slot) }) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Close,
-                                                contentDescription = stringResource(R.string.action_delete),
-                                                modifier = Modifier.size(18.dp)
-                                            )
+                                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_delete), modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }
@@ -539,11 +553,12 @@ private fun OptionalFieldChip(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
             Text(text = label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
         }
     }
@@ -556,19 +571,13 @@ private fun WorkCountStepperRow(
     onChange: (Int) -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(text = label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalIconButton(
-                onClick = { if (count > 0) onChange(count - 1) },
-                enabled = count > 0,
-                modifier = Modifier.size(34.dp)
-            ) {
+            FilledTonalIconButton(onClick = { if (count > 0) onChange(count - 1) }, enabled = count > 0, modifier = Modifier.size(34.dp)) {
                 Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
             }
             Text(
@@ -578,11 +587,7 @@ private fun WorkCountStepperRow(
                 modifier = Modifier.width(26.dp),
                 textAlign = TextAlign.Center
             )
-            FilledTonalIconButton(
-                onClick = { if (count < 50) onChange(count + 1) },
-                enabled = count < 50,
-                modifier = Modifier.size(34.dp)
-            ) {
+            FilledTonalIconButton(onClick = { if (count < 50) onChange(count + 1) }, enabled = count < 50, modifier = Modifier.size(34.dp)) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             }
         }

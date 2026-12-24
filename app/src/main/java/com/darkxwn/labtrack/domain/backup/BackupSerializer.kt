@@ -13,6 +13,8 @@ import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.FontScaleRange
 import com.darkxwn.labtrack.domain.model.LabTrackConstants
 import com.darkxwn.labtrack.domain.model.LiquidGlassLevel
+import com.darkxwn.labtrack.domain.model.PairTimeDefaults
+import com.darkxwn.labtrack.domain.model.PairTimeSlot
 import com.darkxwn.labtrack.domain.model.PaletteStyle
 import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
 import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
@@ -93,6 +95,8 @@ data class SettingsBackupDto(
     val disciplineProgressBarMode: String? = null,
     val weekParityAnchor: String? = null,
     val weekParityAnchorEpochDay: Long? = null,
+    val classScheduleEnabled: Boolean? = null,
+    val classPairTimes: List<PairTimeSlot>? = null,
     val defaultNotifyHour: Int? = null,
     val defaultNotifyMinute: Int? = null,
     val remindDayBeforeClass: Boolean? = null,
@@ -174,6 +178,8 @@ object BackupSerializer {
                 disciplineProgressBarMode = settings.disciplineProgressBarMode.name,
                 weekParityAnchor = settings.weekParityAnchor.name,
                 weekParityAnchorEpochDay = settings.weekParityAnchorEpochDay,
+                classScheduleEnabled = settings.classScheduleEnabled,
+                classPairTimes = settings.classPairTimes,
                 defaultNotifyHour = settings.defaultNotifyHour,
                 defaultNotifyMinute = settings.defaultNotifyMinute,
                 remindDayBeforeClass = settings.remindDayBeforeClass,
@@ -253,6 +259,8 @@ object BackupSerializer {
                 disciplineProgressBarMode = DisciplineProgressBarMode.fromRaw(s.disciplineProgressBarMode),
                 weekParityAnchor = WeekParity.binaryFromRaw(s.weekParityAnchor),
                 weekParityAnchorEpochDay = s.weekParityAnchorEpochDay ?: 0L,
+                classScheduleEnabled = s.classScheduleEnabled ?: false,
+                classPairTimes = s.classPairTimes?.let(PairTimeDefaults::normalize) ?: PairTimeDefaults.DEFAULT_PAIRS,
                 defaultNotifyHour = (s.defaultNotifyHour ?: LabTrackConstants.DEFAULT_NOTIFY_HOUR).coerceIn(0, 23),
                 defaultNotifyMinute = (s.defaultNotifyMinute ?: LabTrackConstants.DEFAULT_NOTIFY_MINUTE).coerceIn(0, 59),
                 remindDayBeforeClass = s.remindDayBeforeClass ?: true,

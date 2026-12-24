@@ -470,6 +470,7 @@ fun LabTrackAppScreen(
                                 NotificationRulesScreen(
                                     settings = settings,
                                     onNotifyDaysBeforeChange = { viewModel.setNotifyDaysBefore(it) },
+                                    onBeforeDayNotifyTimeChange = { h, m -> viewModel.setBeforeDayNotifyTime(h, m) },
                                     onNotificationTimeModeChange = { viewModel.setNotificationTimeMode(it) },
                                     onManualNotifyCountChange = { viewModel.setManualNotifyCount(it) },
                                     onManualNotifyTimeChange = { idx, time -> viewModel.setManualNotifyTime(idx, time) },
@@ -478,7 +479,9 @@ fun LabTrackAppScreen(
                                     onRuleNotifyEveningChange = { viewModel.setRuleNotifyEvening(it) },
                                     onRuleNotifyEveningTimeChange = { h, m -> viewModel.setRuleNotifyEveningTime(h, m) },
                                     onRuleNotifyBeforeClassChange = { viewModel.setRuleNotifyBeforeClass(it) },
+                                    onRuleBeforeClassOffsetMinutesChange = { viewModel.setRuleBeforeClassOffsetMinutes(it) },
                                     onRuleNotifyAfterClassChange = { viewModel.setRuleNotifyAfterClass(it) },
+                                    onRuleAfterClassOffsetMinutesChange = { viewModel.setRuleAfterClassOffsetMinutes(it) },
                                     onQuietHoursEnabledChange = { viewModel.setQuietHoursEnabled(it) },
                                     onQuietHoursRangeChange = { sh, sm, eh, em -> viewModel.setQuietHoursRange(sh, sm, eh, em) },
                                     onQuietHoursBehaviorChange = { viewModel.setQuietHoursBehavior(it) },

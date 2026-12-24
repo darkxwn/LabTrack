@@ -211,6 +211,14 @@ object LabTrackReminderPlanner {
         matchingSlots: List<ScheduleSlot>,
         pairByNumber: Map<Int, com.darkxwn.labtrack.domain.model.PairTimeSlot>
     ): List<LocalTime> {
+        if (daysBefore > 0) {
+            return listOf(
+                LocalTime.of(
+                    settings.beforeDayNotifyHour.coerceIn(0, 23),
+                    settings.beforeDayNotifyMinute.coerceIn(0, 59)
+                )
+            )
+        }
         val raw = mutableListOf<LocalTime>()
         when (settings.notificationTimeMode) {
             NotificationTimeMode.MANUAL -> {
@@ -235,7 +243,7 @@ object LabTrackReminderPlanner {
                         settings.ruleNotifyEveningMinute.coerceIn(0, 59)
                     )
                 }
-                if (daysBefore == 0) {
+                if (settings.classScheduleEnabled) {
                     val firstPair = matchingSlots
                         .mapNotNull { it.pairNumber }
                         .mapNotNull { pairByNumber[it] }
@@ -244,20 +252,14 @@ object LabTrackReminderPlanner {
                         .mapNotNull { it.pairNumber }
                         .mapNotNull { pairByNumber[it] }
                         .maxByOrNull { it.endMinutes }
-                    if (settings.ruleNotifyBeforeClass) {
-                        val minutes = if (settings.classScheduleEnabled && firstPair != null) {
-                            (firstPair.startMinutes - 30).coerceIn(0, 1439)
-                        } else {
-                            8 * 60 + 30
-                        }
+                    if (settings.ruleNotifyBeforeClass && firstPair != null) {
+                        val offset = settings.ruleBeforeClassOffsetMinutes.coerceIn(0, 180)
+                        val minutes = (firstPair.startMinutes - offset).coerceIn(0, 1439)
                         raw += LocalTime.of(minutes / 60, minutes % 60)
                     }
-                    if (settings.ruleNotifyAfterClass) {
-                        val minutes = if (settings.classScheduleEnabled && lastPair != null) {
-                            (lastPair.endMinutes + 15).coerceIn(0, 1439)
-                        } else {
-                            16 * 60 + 0
-                        }
+                    if (settings.ruleNotifyAfterClass && lastPair != null) {
+                        val offset = settings.ruleAfterClassOffsetMinutes.coerceIn(0, 180)
+                        val minutes = (lastPair.endMinutes + offset).coerceIn(0, 1439)
                         raw += LocalTime.of(minutes / 60, minutes % 60)
                     }
                 }

@@ -26,6 +26,7 @@
     <string name="status_not_submitted">Не сдана</string>
     <string name="status_ready_to_defend">К защите</string>
     <string name="status_submitted">Сдана</string>
+    <string name="status_submitted_label_widget">Сдано</string>
     <string name="status_submitted_short">сдано</string>
 
     <string name="work_type_lab">Лабораторная</string>
@@ -210,8 +211,12 @@
     <string name="status_exact_fallback">Приблизительно (включите для точности до минуты)</string>
     <string name="settings_notification_rules">Время и правила</string>
     <string name="notification_when_section">Когда напоминать</string>
+    <string name="notification_before_day_section">Напоминания до дня занятия</string>
+    <string name="notification_before_day_time_title">Удобное время</string>
+    <string name="notification_before_day_time_desc">Разовое уведомление в дни до занятия</string>
+    <string name="notification_on_day_section">Напоминания в день занятия</string>
     <string name="notification_days_before_title">Начинать за (дней)</string>
-    <string name="notification_days_before_zero_hint">Только в день пары</string>
+    <string name="notification_days_before_zero_hint">Без напоминаний до дня занятия</string>
     <string name="notification_days_before_one_hint">Начинать за 1 день до пары</string>
     <string name="notification_days_before_many_hint">Начинать за %1$d дн. до пары</string>
     <string name="notification_remind_day_before_title">Накануне пары</string>
@@ -226,8 +231,12 @@
     <string name="notification_rule_evening">Вечером</string>
     <string name="notification_rule_before_class">Перед парой</string>
     <string name="notification_rule_before_class_desc">За 30 минут до начала первой пары</string>
+    <string name="notification_rule_before_class_offset_desc">За %1$s до начала пары</string>
     <string name="notification_rule_after_class">После пары</string>
     <string name="notification_rule_after_class_desc">Через 15 минут после конца последней пары</string>
+    <string name="notification_rule_after_class_offset_desc">Через %1$s после конца пары</string>
+    <string name="notification_rule_requires_schedule">Включите расписание пар в настройках</string>
+    <string name="notification_offset_minutes_input">Минуты (0–%1$d)</string>
     <string name="notification_preview_section">Проверка</string>
     <string name="notification_test_button">Показать пример уведомления</string>
     <string name="notification_test_permission_hint">Разрешите уведомления, чтобы увидеть пример</string>

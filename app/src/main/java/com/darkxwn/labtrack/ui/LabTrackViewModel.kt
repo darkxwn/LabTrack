@@ -293,6 +293,27 @@ class LabTrackViewModel(
         }
     }
 
+    fun setBeforeDayNotifyTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            settingsRepository.setBeforeDayNotifyTime(hour, minute)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setRuleBeforeClassOffsetMinutes(minutes: Int) {
+        viewModelScope.launch {
+            settingsRepository.setRuleBeforeClassOffsetMinutes(minutes)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
+    fun setRuleAfterClassOffsetMinutes(minutes: Int) {
+        viewModelScope.launch {
+            settingsRepository.setRuleAfterClassOffsetMinutes(minutes)
+            repository.rescheduleAllAlarms()
+        }
+    }
+
     fun setNotificationTimeMode(mode: NotificationTimeMode) {
         viewModelScope.launch {
             settingsRepository.setNotificationTimeMode(mode)

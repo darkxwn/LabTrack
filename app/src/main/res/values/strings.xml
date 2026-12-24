@@ -26,6 +26,7 @@
     <string name="status_not_submitted">Not submitted</string>
     <string name="status_ready_to_defend">Ready to defend</string>
     <string name="status_submitted">Submitted</string>
+    <string name="status_submitted_label_widget">Submitted</string>
     <string name="status_submitted_short">submitted</string>
 
     <string name="work_type_lab">Lab</string>
@@ -210,8 +211,12 @@
     <string name="status_exact_fallback">Approximate (enable for minute accuracy)</string>
     <string name="settings_notification_rules">Timing and rules</string>
     <string name="notification_when_section">When to remind</string>
+    <string name="notification_before_day_section">Reminders before class day</string>
+    <string name="notification_before_day_time_title">Reminder time</string>
+    <string name="notification_before_day_time_desc">Single notification on each day before class</string>
+    <string name="notification_on_day_section">Reminders on class day</string>
     <string name="notification_days_before_title">Start days before</string>
-    <string name="notification_days_before_zero_hint">On the day of class only</string>
+    <string name="notification_days_before_zero_hint">No reminders before class day</string>
     <string name="notification_days_before_one_hint">Start 1 day before class</string>
     <string name="notification_days_before_many_hint">Start %1$d days before class</string>
     <string name="notification_remind_day_before_title">Day before class</string>
@@ -226,8 +231,12 @@
     <string name="notification_rule_evening">Evening</string>
     <string name="notification_rule_before_class">Before class</string>
     <string name="notification_rule_before_class_desc">30 minutes before the first class slot</string>
+    <string name="notification_rule_before_class_offset_desc">%1$s before the class starts</string>
     <string name="notification_rule_after_class">After class</string>
     <string name="notification_rule_after_class_desc">15 minutes after the last class slot</string>
+    <string name="notification_rule_after_class_offset_desc">%1$s after the class ends</string>
+    <string name="notification_rule_requires_schedule">Enable class slots in Schedule settings</string>
+    <string name="notification_offset_minutes_input">Minutes (0–%1$d)</string>
     <string name="notification_preview_section">Preview</string>
     <string name="notification_test_button">Show sample notification</string>
     <string name="notification_test_permission_hint">Enable notification permission to preview</string>

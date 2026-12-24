@@ -110,8 +110,12 @@ class LabTrackLogicAndBackupTest {
             weekParityAnchor = WeekParity.UPPER,
             weekParityAnchorEpochDay = anchorMonday.toEpochDay(),
             notifyDaysBefore = 1,
+            beforeDayNotifyHour = 19,
+            beforeDayNotifyMinute = 30,
             notificationTimeMode = NotificationTimeMode.RULES,
-            ruleNotifyMorning = false,
+            ruleNotifyMorning = true,
+            ruleNotifyMorningHour = 8,
+            ruleNotifyMorningMinute = 0,
             ruleNotifyEvening = true,
             ruleNotifyEveningHour = 18,
             ruleNotifyEveningMinute = 0,
@@ -128,9 +132,10 @@ class LabTrackLogicAndBackupTest {
             zone = zone,
             horizonDays = 2
         )
-        assertEquals(2, planned.size)
+        // 1 single reminder on day before (19:30) + 2 on class day (08:00, 18:00)
+        assertEquals(3, planned.size)
         assertTrue(planned.all { it.disciplineId == 10L && it.readyCount == 1 })
-        assertEquals(listOf(1, 0), planned.map { it.daysBefore })
+        assertEquals(listOf(1, 0, 0), planned.map { it.daysBefore })
     }
 
     @Test
@@ -171,13 +176,17 @@ class LabTrackLogicAndBackupTest {
             disciplineProgressBarMode = DisciplineProgressBarMode.STATUS_GROUPS,
             teachers = listOf("Dr. Smith", "Prof. Petrov"),
             notifyDaysBefore = 2,
+            beforeDayNotifyHour = 19,
+            beforeDayNotifyMinute = 15,
             notificationTimeMode = NotificationTimeMode.MANUAL,
             manualNotifyCount = 3,
             manualNotifyTimes = listOf(NotifyTime(9, 0), NotifyTime(13, 30), NotifyTime(19, 15), NotifyTime(21, 0)),
             ruleNotifyMorning = true,
             ruleNotifyEvening = true,
             ruleNotifyBeforeClass = true,
+            ruleBeforeClassOffsetMinutes = 45,
             ruleNotifyAfterClass = false,
+            ruleAfterClassOffsetMinutes = 20,
             remindDayBeforeClass = true,
             remindDayOfClass = true
         )
@@ -196,10 +205,14 @@ class LabTrackLogicAndBackupTest {
         assertEquals(DisciplineProgressBarMode.STATUS_GROUPS, decoded.settings?.disciplineProgressBarMode)
         assertEquals(listOf("Dr. Smith", "Prof. Petrov"), decoded.settings?.teachers)
         assertEquals(2, decoded.settings?.notifyDaysBefore)
+        assertEquals(19, decoded.settings?.beforeDayNotifyHour)
+        assertEquals(15, decoded.settings?.beforeDayNotifyMinute)
         assertEquals(NotificationTimeMode.MANUAL, decoded.settings?.notificationTimeMode)
         assertEquals(3, decoded.settings?.manualNotifyCount)
         assertEquals(NotifyTime(13, 30), decoded.settings?.manualNotifyTimes?.get(1))
         assertEquals(true, decoded.settings?.ruleNotifyBeforeClass)
+        assertEquals(45, decoded.settings?.ruleBeforeClassOffsetMinutes)
+        assertEquals(20, decoded.settings?.ruleAfterClassOffsetMinutes)
         assertEquals(true, decoded.settings?.remindDayOfClass)
     }
 
@@ -308,5 +321,51 @@ class LabTrackLogicAndBackupTest {
         )
         assertEquals(3, planned.size)
         assertTrue(planned.all { it.daysBefore == 0 })
+    }
+
+    @Test
+    fun beforeAndAfterClassRulesOnlyFireWhenScheduleEnabled() {
+        val anchorMonday = LocalDate.of(2026, 9, 7)
+        val zone = ZoneId.of("UTC")
+        val nowMillis = LocalDateTime.of(2026, 9, 7, 6, 0).atZone(zone).toInstant().toEpochMilli()
+        val disc = DisciplineWithWorks(
+            discipline = Discipline(
+                id = 1,
+                name = "Algorithms",
+                schedule = listOf(ScheduleSlot(weekParity = WeekParity.UPPER, dayOfWeek = 1, pairNumber = 2))
+            ),
+            works = listOf(WorkItem(id = 1, disciplineId = 1, title = "L1", status = WorkStatus.NOT_SUBMITTED))
+        )
+        val disabled = AppSettings(
+            weekParityAnchor = WeekParity.UPPER,
+            weekParityAnchorEpochDay = anchorMonday.toEpochDay(),
+            classScheduleEnabled = false,
+            notifyDaysBefore = 0,
+            notificationTimeMode = NotificationTimeMode.RULES,
+            ruleNotifyMorning = false,
+            ruleNotifyEvening = false,
+            ruleNotifyBeforeClass = true,
+            ruleNotifyAfterClass = true
+        )
+        assertEquals(
+            0,
+            LabTrackReminderPlanner.planNotifications(listOf(disc), nowMillis, disabled, zone, horizonDays = 0).size
+        )
+
+        val enabled = disabled.copy(
+            classScheduleEnabled = true,
+            ruleBeforeClassOffsetMinutes = 25,
+            ruleAfterClassOffsetMinutes = 10
+        )
+        val planned = LabTrackReminderPlanner.planNotifications(listOf(disc), nowMillis, enabled, zone, horizonDays = 0)
+        assertEquals(2, planned.size)
+    }
+
+    @Test
+    fun defaultManualTimesAreChronological() {
+        assertEquals(
+            listOf(NotifyTime(9, 0), NotifyTime(12, 0), NotifyTime(15, 0), NotifyTime(18, 0)),
+            com.darkxwn.labtrack.domain.model.NotifyTimeDefaults.DEFAULT_MANUAL_TIMES
+        )
     }
 }

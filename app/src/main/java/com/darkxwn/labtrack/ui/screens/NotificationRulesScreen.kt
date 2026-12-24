@@ -63,6 +63,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.logic.NotificationScheduleCalculator
 import com.darkxwn.labtrack.domain.logic.TimeFormat
@@ -77,6 +78,7 @@ import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
 
 private sealed interface RuleTimePickerTarget {
+    data object BeforeDay : RuleTimePickerTarget
     data class ManualSlot(val index: Int) : RuleTimePickerTarget
     data object RuleMorning : RuleTimePickerTarget
     data object RuleEvening : RuleTimePickerTarget
@@ -84,11 +86,18 @@ private sealed interface RuleTimePickerTarget {
     data object QuietEnd : RuleTimePickerTarget
 }
 
+private enum class OffsetDialogTarget {
+    QUIET_HOURS,
+    BEFORE_CLASS,
+    AFTER_CLASS
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationRulesScreen(
     settings: AppSettings,
     onNotifyDaysBeforeChange: (Int) -> Unit,
+    onBeforeDayNotifyTimeChange: (Int, Int) -> Unit,
     onNotificationTimeModeChange: (NotificationTimeMode) -> Unit,
     onManualNotifyCountChange: (Int) -> Unit,
     onManualNotifyTimeChange: (Int, NotifyTime) -> Unit,
@@ -97,7 +106,9 @@ fun NotificationRulesScreen(
     onRuleNotifyEveningChange: (Boolean) -> Unit,
     onRuleNotifyEveningTimeChange: (Int, Int) -> Unit,
     onRuleNotifyBeforeClassChange: (Boolean) -> Unit,
+    onRuleBeforeClassOffsetMinutesChange: (Int) -> Unit,
     onRuleNotifyAfterClassChange: (Boolean) -> Unit,
+    onRuleAfterClassOffsetMinutesChange: (Int) -> Unit,
     onQuietHoursEnabledChange: (Boolean) -> Unit,
     onQuietHoursRangeChange: (Int, Int, Int, Int) -> Unit,
     onQuietHoursBehaviorChange: (QuietHoursBehavior) -> Unit,
@@ -107,7 +118,7 @@ fun NotificationRulesScreen(
     modifier: Modifier = Modifier
 ) {
     var activePicker by remember { mutableStateOf<RuleTimePickerTarget?>(null) }
-    var showOffsetDialog by remember { mutableStateOf(false) }
+    var offsetDialogTarget by remember { mutableStateOf<OffsetDialogTarget?>(null) }
     var modeMenuExpanded by remember { mutableStateOf(false) }
 
     LabTrackSubmenuScreen(
@@ -120,49 +131,96 @@ fun NotificationRulesScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. When to remind (how many days before class)
-            RuleSectionTitle(stringResource(R.string.notification_when_section))
+            // 1. Reminders BEFORE the class day (days ahead + single convenient time)
+            RuleSectionTitle(stringResource(R.string.notification_before_day_section))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 val daysBefore = settings.notifyDaysBefore.coerceIn(
                     NotifyTimeDefaults.MIN_DAYS_BEFORE,
                     NotifyTimeDefaults.MAX_DAYS_BEFORE
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.Event, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.notification_days_before_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = when (daysBefore) {
-                                0 -> stringResource(R.string.notification_days_before_zero_hint)
-                                1 -> stringResource(R.string.notification_days_before_one_hint)
-                                else -> stringResource(R.string.notification_days_before_many_hint, daysBefore)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                val beforeTimeEnabled = daysBefore > 0
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Event, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.notification_days_before_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = when (daysBefore) {
+                                    0 -> stringResource(R.string.notification_days_before_zero_hint)
+                                    1 -> stringResource(R.string.notification_days_before_one_hint)
+                                    else -> stringResource(R.string.notification_days_before_many_hint, daysBefore)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        CompactStepper(
+                            value = daysBefore,
+                            min = NotifyTimeDefaults.MIN_DAYS_BEFORE,
+                            max = NotifyTimeDefaults.MAX_DAYS_BEFORE,
+                            onChange = onNotifyDaysBeforeChange
                         )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    CompactStepper(
-                        value = daysBefore,
-                        min = NotifyTimeDefaults.MIN_DAYS_BEFORE,
-                        max = NotifyTimeDefaults.MAX_DAYS_BEFORE,
-                        onChange = onNotifyDaysBeforeChange
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(horizontal = 16.dp)
                     )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .alpha(if (beforeTimeEnabled) 1f else 0.42f)
+                            .clickable(enabled = beforeTimeEnabled, role = Role.Button) {
+                                activePicker = RuleTimePickerTarget.BeforeDay
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.notification_before_day_time_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = stringResource(R.string.notification_before_day_time_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = TimeFormat.formatTime(settings.beforeDayNotifyHour, settings.beforeDayNotifyMinute),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
                 }
             }
 
-            // 2. Notification timing: Manual / By rules
-            RuleSectionTitle(stringResource(R.string.notification_timing_section))
+            // 2. Reminders ON the class day (Manual / By rules)
+            RuleSectionTitle(stringResource(R.string.notification_on_day_section))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     val modeOptions = listOf(
@@ -217,6 +275,12 @@ fun NotificationRulesScreen(
                             val slots = remember(settings.manualNotifyTimes, manualCount) {
                                 NotifyTimeDefaults.normalizeManualTimes(settings.manualNotifyTimes).take(manualCount)
                             }
+                            val timeFontSize = when (manualCount) {
+                                1 -> 20.sp
+                                2 -> 18.sp
+                                3 -> 17.sp
+                                else -> 15.sp
+                            }
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -252,34 +316,25 @@ fun NotificationRulesScreen(
                                             color = MaterialTheme.colorScheme.primaryContainer,
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            Column(
+                                            Text(
+                                                text = TimeFormat.formatTime(notifyTime.hour, notifyTime.minute),
+                                                style = MaterialTheme.typography.titleMedium.copy(fontSize = timeFontSize),
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Clip,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 6.dp, vertical = 10.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                                            ) {
-                                                Text(
-                                                    text = "${idx + 1}",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
-                                                    maxLines = 1
-                                                )
-                                                Text(
-                                                    text = TimeFormat.formatTime(notifyTime.hour, notifyTime.minute),
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    overflow = TextOverflow.Clip
-                                                )
-                                            }
+                                                    .padding(horizontal = 4.dp, vertical = 13.dp)
+                                            )
                                         }
                                     }
                                 }
                             }
                         } else {
+                            val scheduleEnabled = settings.classScheduleEnabled
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 RuleTimeSwitchRow(
                                     icon = Icons.Rounded.WbSunny,
@@ -307,23 +362,43 @@ fun NotificationRulesScreen(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
-                                RuleSwitchRow(
+                                RuleOffsetSwitchRow(
                                     icon = Icons.Rounded.Schedule,
                                     title = stringResource(R.string.notification_rule_before_class),
-                                    subtitle = stringResource(R.string.notification_rule_before_class_desc),
-                                    checked = settings.ruleNotifyBeforeClass,
-                                    onCheckedChange = onRuleNotifyBeforeClassChange
+                                    subtitle = if (scheduleEnabled) {
+                                        stringResource(
+                                            R.string.notification_rule_before_class_offset_desc,
+                                            formatOffsetMinutes(settings.ruleBeforeClassOffsetMinutes)
+                                        )
+                                    } else {
+                                        stringResource(R.string.notification_rule_requires_schedule)
+                                    },
+                                    offsetText = formatOffsetMinutes(settings.ruleBeforeClassOffsetMinutes),
+                                    checked = scheduleEnabled && settings.ruleNotifyBeforeClass,
+                                    enabled = scheduleEnabled,
+                                    onCheckedChange = onRuleNotifyBeforeClassChange,
+                                    onOffsetClick = { offsetDialogTarget = OffsetDialogTarget.BEFORE_CLASS }
                                 )
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
-                                RuleSwitchRow(
+                                RuleOffsetSwitchRow(
                                     icon = Icons.Rounded.Schedule,
                                     title = stringResource(R.string.notification_rule_after_class),
-                                    subtitle = stringResource(R.string.notification_rule_after_class_desc),
-                                    checked = settings.ruleNotifyAfterClass,
-                                    onCheckedChange = onRuleNotifyAfterClassChange
+                                    subtitle = if (scheduleEnabled) {
+                                        stringResource(
+                                            R.string.notification_rule_after_class_offset_desc,
+                                            formatOffsetMinutes(settings.ruleAfterClassOffsetMinutes)
+                                        )
+                                    } else {
+                                        stringResource(R.string.notification_rule_requires_schedule)
+                                    },
+                                    offsetText = formatOffsetMinutes(settings.ruleAfterClassOffsetMinutes),
+                                    checked = scheduleEnabled && settings.ruleNotifyAfterClass,
+                                    enabled = scheduleEnabled,
+                                    onCheckedChange = onRuleNotifyAfterClassChange,
+                                    onOffsetClick = { offsetDialogTarget = OffsetDialogTarget.AFTER_CLASS }
                                 )
                             }
                         }
@@ -430,7 +505,7 @@ fun NotificationRulesScreen(
                         ),
                         valueText = formatOffsetMinutes(settings.quietHoursOffsetMinutes),
                         enabled = settings.quietHoursEnabled,
-                        onClick = { showOffsetDialog = true }
+                        onClick = { offsetDialogTarget = OffsetDialogTarget.QUIET_HOURS }
                     )
                 }
             }
@@ -458,9 +533,10 @@ fun NotificationRulesScreen(
 
     activePicker?.let { target ->
         val (initialHour, initialMinute) = when (target) {
+            RuleTimePickerTarget.BeforeDay -> settings.beforeDayNotifyHour to settings.beforeDayNotifyMinute
             is RuleTimePickerTarget.ManualSlot -> {
                 val slot = NotifyTimeDefaults.normalizeManualTimes(settings.manualNotifyTimes)
-                    .getOrNull(target.index) ?: NotifyTime(18, 0)
+                    .getOrNull(target.index) ?: NotifyTime(9, 0)
                 slot.hour to slot.minute
             }
             RuleTimePickerTarget.RuleMorning -> settings.ruleNotifyMorningHour to settings.ruleNotifyMorningMinute
@@ -481,6 +557,8 @@ fun NotificationRulesScreen(
                 TextButton(
                     onClick = {
                         when (target) {
+                            RuleTimePickerTarget.BeforeDay ->
+                                onBeforeDayNotifyTimeChange(pickerState.hour, pickerState.minute)
                             is RuleTimePickerTarget.ManualSlot ->
                                 onManualNotifyTimeChange(target.index, NotifyTime(pickerState.hour, pickerState.minute))
                             RuleTimePickerTarget.RuleMorning ->
@@ -506,16 +584,48 @@ fun NotificationRulesScreen(
         )
     }
 
-    if (showOffsetDialog) {
-        QuietHoursOffsetDialog(
-            initialMinutes = settings.quietHoursOffsetMinutes,
-            isBefore = settings.quietHoursBehavior == QuietHoursBehavior.BEFORE,
-            onConfirm = {
-                onQuietHoursOffsetMinutesChange(it)
-                showOffsetDialog = false
-            },
-            onDismiss = { showOffsetDialog = false }
-        )
+    offsetDialogTarget?.let { target ->
+        when (target) {
+            OffsetDialogTarget.QUIET_HOURS -> MinutesOffsetDialog(
+                title = stringResource(
+                    if (settings.quietHoursBehavior == QuietHoursBehavior.BEFORE) {
+                        R.string.notification_quiet_offset_before_label
+                    } else {
+                        R.string.notification_quiet_offset_after_label
+                    }
+                ),
+                initialMinutes = settings.quietHoursOffsetMinutes,
+                maxMinutes = 360,
+                presets = listOf(0, 5, 15, 30, 60, 120),
+                onConfirm = {
+                    onQuietHoursOffsetMinutesChange(it)
+                    offsetDialogTarget = null
+                },
+                onDismiss = { offsetDialogTarget = null }
+            )
+            OffsetDialogTarget.BEFORE_CLASS -> MinutesOffsetDialog(
+                title = stringResource(R.string.notification_quiet_offset_before_label),
+                initialMinutes = settings.ruleBeforeClassOffsetMinutes,
+                maxMinutes = 180,
+                presets = listOf(5, 10, 15, 30, 45, 60),
+                onConfirm = {
+                    onRuleBeforeClassOffsetMinutesChange(it)
+                    offsetDialogTarget = null
+                },
+                onDismiss = { offsetDialogTarget = null }
+            )
+            OffsetDialogTarget.AFTER_CLASS -> MinutesOffsetDialog(
+                title = stringResource(R.string.notification_quiet_offset_after_label),
+                initialMinutes = settings.ruleAfterClassOffsetMinutes,
+                maxMinutes = 180,
+                presets = listOf(5, 10, 15, 30, 45, 60),
+                onConfirm = {
+                    onRuleAfterClassOffsetMinutesChange(it)
+                    offsetDialogTarget = null
+                },
+                onDismiss = { offsetDialogTarget = null }
+            )
+        }
     }
 }
 
@@ -600,6 +710,59 @@ private fun RuleTimeSwitchRow(
 }
 
 @Composable
+private fun RuleOffsetSwitchRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    offsetText: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onOffsetClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.42f)
+            .clickable(enabled = enabled, role = Role.Switch) { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Surface(
+            onClick = onOffsetClick,
+            enabled = enabled && checked,
+            shape = RoundedCornerShape(10.dp),
+            color = if (enabled && checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Text(
+                text = offsetText,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (enabled && checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    }
+}
+
+@Composable
 private fun RuleSectionTitle(text: String) {
     Text(text = text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
 }
@@ -642,26 +805,20 @@ private fun formatOffsetMinutes(minutes: Int): String {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QuietHoursOffsetDialog(
+private fun MinutesOffsetDialog(
+    title: String,
     initialMinutes: Int,
-    isBefore: Boolean,
+    maxMinutes: Int,
+    presets: List<Int>,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var minutes by remember { mutableIntStateOf(initialMinutes.coerceIn(0, 360)) }
+    var minutes by remember { mutableIntStateOf(initialMinutes.coerceIn(0, maxMinutes)) }
     var textInput by remember { mutableStateOf(minutes.toString()) }
-    val presets = listOf(0, 5, 15, 30, 60, 120)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    if (isBefore) R.string.notification_quiet_offset_before_label
-                    else R.string.notification_quiet_offset_after_label
-                )
-            )
-        },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 FlowRow(
@@ -686,7 +843,7 @@ private fun QuietHoursOffsetDialog(
                 ) {
                     FilledTonalIconButton(
                         onClick = {
-                            val updated = (minutes - 5).coerceIn(0, 360)
+                            val updated = (minutes - 5).coerceIn(0, maxMinutes)
                             minutes = updated
                             textInput = updated.toString()
                         },
@@ -697,26 +854,26 @@ private fun QuietHoursOffsetDialog(
                         onValueChange = { raw ->
                             val digits = raw.filter { it.isDigit() }.take(3)
                             textInput = digits
-                            digits.toIntOrNull()?.let { minutes = it.coerceIn(0, 360) }
+                            digits.toIntOrNull()?.let { minutes = it.coerceIn(0, maxMinutes) }
                         },
-                        label = { Text(stringResource(R.string.notification_quiet_offset_minutes_input)) },
+                        label = { Text(stringResource(R.string.notification_offset_minutes_input, maxMinutes)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
                     FilledTonalIconButton(
                         onClick = {
-                            val updated = (minutes + 5).coerceIn(0, 360)
+                            val updated = (minutes + 5).coerceIn(0, maxMinutes)
                             minutes = updated
                             textInput = updated.toString()
                         },
-                        enabled = minutes < 360
+                        enabled = minutes < maxMinutes
                     ) { Icon(Icons.Rounded.Add, contentDescription = null) }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm((textInput.toIntOrNull() ?: minutes).coerceIn(0, 360)) }) {
+            Button(onClick = { onConfirm((textInput.toIntOrNull() ?: minutes).coerceIn(0, maxMinutes)) }) {
                 Text(stringResource(R.string.action_confirm))
             }
         },

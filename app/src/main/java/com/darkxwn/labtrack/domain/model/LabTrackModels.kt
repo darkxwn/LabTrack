@@ -319,10 +319,10 @@ object NotifyTimeDefaults {
     const val MAX_DAYS_BEFORE = 7
 
     val DEFAULT_MANUAL_TIMES: List<NotifyTime> = listOf(
-        NotifyTime(18, 0),
-        NotifyTime(10, 0),
-        NotifyTime(14, 0),
-        NotifyTime(20, 0)
+        NotifyTime(9, 0),
+        NotifyTime(12, 0),
+        NotifyTime(15, 0),
+        NotifyTime(18, 0)
     )
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -542,6 +542,8 @@ data class AppSettings(
     val remindDayBeforeClass: Boolean = true,
     val remindDayOfClass: Boolean = false,
     val notifyDaysBefore: Int = 1,
+    val beforeDayNotifyHour: Int = 18,
+    val beforeDayNotifyMinute: Int = 0,
     val notificationTimeMode: NotificationTimeMode = NotificationTimeMode.RULES,
     val manualNotifyCount: Int = 1,
     val manualNotifyTimes: List<NotifyTime> = NotifyTimeDefaults.DEFAULT_MANUAL_TIMES,
@@ -552,7 +554,9 @@ data class AppSettings(
     val ruleNotifyEveningHour: Int = 18,
     val ruleNotifyEveningMinute: Int = 0,
     val ruleNotifyBeforeClass: Boolean = false,
+    val ruleBeforeClassOffsetMinutes: Int = 30,
     val ruleNotifyAfterClass: Boolean = false,
+    val ruleAfterClassOffsetMinutes: Int = 15,
     val quietHoursEnabled: Boolean = false,
     val quietHoursStartHour: Int = 22,
     val quietHoursStartMinute: Int = 0,

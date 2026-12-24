@@ -101,40 +101,19 @@ fun OverallProgressWidgetCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Header pinned across the top of the card
-                if (stats.total == 0) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = stringResource(R.string.home_progress_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(R.string.home_progress_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (stats.total == 0) {
                         Text(
                             text = stringResource(R.string.home_progress_subtitle_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_progress_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.home_progress_disciplines_count, disciplineCount),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
                         )
                     }
                 }
@@ -154,8 +133,9 @@ fun OverallProgressWidgetCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = stringResource(R.string.status_submitted),
-                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                                text = stringResource(R.string.status_submitted_label_widget),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                                fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -165,7 +145,7 @@ fun OverallProgressWidgetCard(
                                 text = buildAnnotatedString {
                                     withStyle(
                                         SpanStyle(
-                                            fontSize = 20.sp,
+                                            fontSize = 23.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
@@ -174,7 +154,7 @@ fun OverallProgressWidgetCard(
                                     }
                                     withStyle(
                                         SpanStyle(
-                                            fontSize = 14.sp,
+                                            fontSize = 15.sp,
                                             fontWeight = FontWeight.Medium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                                         )
@@ -193,7 +173,8 @@ fun OverallProgressWidgetCard(
                             ) {
                                 Text(
                                     text = stringResource(R.string.status_ready_to_defend),
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                                    fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -201,7 +182,7 @@ fun OverallProgressWidgetCard(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stats.readyToDefend.toString(),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
                                     fontWeight = FontWeight.Bold,
                                     color = readyArcColor
                                 )
@@ -210,23 +191,23 @@ fun OverallProgressWidgetCard(
                     }
 
                     Box(
-                        modifier = Modifier.size(102.dp),
+                        modifier = Modifier.size(88.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Canvas(modifier = Modifier.size(102.dp)) {
-                            val strokePx = 11.dp.toPx()
+                        Canvas(modifier = Modifier.size(88.dp)) {
+                            val strokePx = 9.dp.toPx()
                             val inset = strokePx / 2f
                             val arcSize = Size(size.width - strokePx, size.height - strokePx)
                             val topLeft = Offset(inset, inset)
 
                             val remaining = (1f - animatedSubmitted - animatedReady).coerceAtLeast(0f)
-                            val segments = buildList<Pair<Float, Color>> {
+                            val rawSegments = buildList<Pair<Float, Color>> {
                                 if (animatedSubmitted > 0.002f) add(animatedSubmitted to submittedArcColor)
                                 if (animatedReady > 0.002f) add(animatedReady to readyArcColor)
                                 if (remaining > 0.002f) add(remaining to trackColor)
                             }
 
-                            if (segments.isEmpty()) {
+                            if (rawSegments.isEmpty()) {
                                 drawArc(
                                     color = trackColor,
                                     startAngle = 0f,
@@ -236,9 +217,9 @@ fun OverallProgressWidgetCard(
                                     size = arcSize,
                                     style = Stroke(width = strokePx, cap = StrokeCap.Round)
                                 )
-                            } else if (segments.size == 1) {
+                            } else if (rawSegments.size == 1) {
                                 drawArc(
-                                    color = segments.first().second,
+                                    color = rawSegments.first().second,
                                     startAngle = -90f,
                                     sweepAngle = 360f,
                                     useCenter = false,
@@ -247,12 +228,33 @@ fun OverallProgressWidgetCard(
                                     style = Stroke(width = strokePx, cap = StrokeCap.Round)
                                 )
                             } else {
-                                // Leave extra angular gap so Round caps never collide with adjacent segments
-                                val gapDeg = 18f
+                                // Ensure round caps never collide AND small segments (e.g. 1 ready work) stay visibly distinct.
+                                val radiusPx = (arcSize.width / 2f).coerceAtLeast(1f)
+                                val capHalfDeg = Math.toDegrees((strokePx / 2.0) / radiusPx).toFloat()
+                                val gapDeg = (capHalfDeg * 2f) + 6f
+                                val totalGap = gapDeg * rawSegments.size
+                                val usableSweep = (360f - totalGap).coerceAtLeast(0f)
+                                val minSegSweep = 6f
+
+                                val rawWeights = rawSegments.map { it.first.coerceAtLeast(0f) }
+                                val weightSum = rawWeights.sum().coerceAtLeast(0.0001f)
+                                val initialSweeps = rawWeights.map { (it / weightSum) * usableSweep }
+                                val deficit = initialSweeps.sumOf { (minSegSweep - it).coerceAtLeast(0f).toDouble() }.toFloat()
+                                val adjustable = initialSweeps.filter { it > minSegSweep }
+                                val adjustableExcess = adjustable.sumOf { (it - minSegSweep).toDouble() }.toFloat().coerceAtLeast(0.0001f)
+
+                                val finalSweeps = initialSweeps.map { s ->
+                                    if (s <= minSegSweep) {
+                                        minSegSweep
+                                    } else {
+                                        val share = (s - minSegSweep) / adjustableExcess
+                                        (s - deficit * share).coerceAtLeast(minSegSweep)
+                                    }
+                                }
+
                                 var startAngle = -90f
-                                segments.forEach { (frac, color) ->
-                                    val rawSweep = frac * 360f
-                                    val sweep = (rawSweep - gapDeg).coerceAtLeast(1f)
+                                rawSegments.forEachIndexed { idx, (_, color) ->
+                                    val sweep = finalSweeps[idx]
                                     drawArc(
                                         color = color,
                                         startAngle = startAngle + gapDeg / 2f,
@@ -262,14 +264,14 @@ fun OverallProgressWidgetCard(
                                         size = arcSize,
                                         style = Stroke(width = strokePx, cap = StrokeCap.Round)
                                     )
-                                    startAngle += rawSweep
+                                    startAngle += sweep + gapDeg
                                 }
                             }
                         }
 
                         Text(
                             text = "${stats.submittedPercent}%",
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )

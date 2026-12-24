@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,6 +45,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.darkxwn.labtrack.R
@@ -64,6 +67,7 @@ import com.darkxwn.labtrack.ui.components.LabTrackDropdownOption
 import com.darkxwn.labtrack.ui.components.LabTrackSegmentedControl
 import com.darkxwn.labtrack.ui.components.LabTrackSubmenuScreen
 import com.darkxwn.labtrack.ui.theme.fontFamilyFor
+import com.darkxwn.labtrack.ui.theme.rememberWallpaperSeedColorArgb
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -73,6 +77,7 @@ fun ThemeSettingsScreen(
     onThemeModeChange: (AppThemeMode) -> Unit,
     onPureBlackChange: (Boolean) -> Unit,
     onUseDynamicColorChange: (Boolean) -> Unit,
+    onSelectWallpaperSeedColor: () -> Unit,
     onSelectAccentColor: (Long) -> Unit,
     onAddCustomAccentColor: (Long) -> Unit,
     onRemoveCustomAccentColor: (Long) -> Unit,
@@ -91,6 +96,7 @@ fun ThemeSettingsScreen(
 ) {
     var showColorPicker by remember { mutableStateOf(false) }
     var fontMenuExpanded by remember { mutableStateOf(false) }
+    val wallpaperSeedArgb = rememberWallpaperSeedColorArgb()
 
     LabTrackSubmenuScreen(
         title = stringResource(R.string.settings_theme_screen_title),
@@ -176,10 +182,19 @@ fun ThemeSettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        if (wallpaperSeedArgb != null) {
+                            WallpaperAccentSwatchCircle(
+                                argb = wallpaperSeedArgb,
+                                selected = settings.useWallpaperSeedColor,
+                                enabled = manualColorEnabled,
+                                onSelect = onSelectWallpaperSeedColor
+                            )
+                        }
                         BaseAccentColor.entries.forEach { preset ->
                             AccentSwatchCircle(
                                 argb = preset.argb,
-                                selected = settings.accentColorArgb == preset.argb,
+                                selected = (!settings.useWallpaperSeedColor || wallpaperSeedArgb == null) &&
+                                    settings.accentColorArgb == preset.argb,
                                 enabled = manualColorEnabled,
                                 removable = false,
                                 onSelect = { onSelectAccentColor(preset.argb) },
@@ -189,7 +204,8 @@ fun ThemeSettingsScreen(
                         settings.customAccentColors.forEach { customArgb ->
                             AccentSwatchCircle(
                                 argb = customArgb,
-                                selected = settings.accentColorArgb == customArgb,
+                                selected = (!settings.useWallpaperSeedColor || wallpaperSeedArgb == null) &&
+                                    settings.accentColorArgb == customArgb,
                                 enabled = manualColorEnabled,
                                 removable = true,
                                 onSelect = { onSelectAccentColor(customArgb) },
@@ -529,6 +545,63 @@ private fun ThemeOptionCard(content: @Composable () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Box(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
             content()
+        }
+    }
+}
+
+@Composable
+private fun WallpaperAccentSwatchCircle(
+    argb: Long,
+    selected: Boolean,
+    enabled: Boolean,
+    onSelect: () -> Unit
+) {
+    val swatchColor = Color(argb)
+    val checkTint = if (swatchColor.luminance() > 0.52f) Color(0xFF111413) else Color.White
+    val ringColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+    val label = stringResource(R.string.theme_wallpaper_seed_cd)
+
+    Box(modifier = Modifier.size(44.dp)) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .border(
+                    width = if (selected) 2.5.dp else 1.dp,
+                    color = if (selected) ringColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                    shape = CircleShape
+                )
+                .padding(3.dp)
+                .clip(CircleShape)
+                .background(swatchColor)
+                .semantics { contentDescription = label }
+                .clickable(enabled = enabled, role = Role.Button, onClick = onSelect),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = checkTint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Colorize,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(11.dp)
+            )
         }
     }
 }

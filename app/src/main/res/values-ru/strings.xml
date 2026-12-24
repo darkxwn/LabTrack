@@ -123,6 +123,12 @@
     <string name="settings_current_week">Текущая неделя</string>
     <string name="settings_interface">Интерфейс</string>
     <string name="settings_schedule">Расписание</string>
+    <string name="settings_teachers">Преподаватели</string>
+    <string name="teachers_add_button">Добавить преподавателя</string>
+    <string name="teachers_empty_title">Пока нет преподавателей</string>
+    <string name="teachers_empty_subtitle">Добавьте преподавателей здесь или в карточке дисциплины для быстрого выбора.</string>
+    <string name="teachers_add_dialog_title">Добавить преподавателя</string>
+    <string name="teachers_edit_dialog_title">Редактировать преподавателя</string>
     <string name="interface_section_home_progress">Виджет прогресса на Главной</string>
     <string name="interface_section_discipline_bar">Прогрессбар дисциплины</string>
     <string name="interface_preview_sample_subject">Пример дисциплины</string>
@@ -149,6 +155,7 @@
     <string name="theme_color_source_label">Источник цвета</string>
     <string name="theme_color_source_wallpaper">Из обоев</string>
     <string name="theme_color_source_custom">Вручную</string>
+    <string name="theme_wallpaper_seed_cd">Цвет из обоев</string>
     <string name="theme_palette_style_label">Стиль палитры</string>
     <string name="palette_style_vibrant">Яркий</string>
     <string name="palette_style_tinted">Тонированный</string>
@@ -243,6 +250,21 @@
     <string name="snackbar_export_error">Не удалось сохранить копию</string>
     <string name="snackbar_import_success">Импортировано: %1$d дисциплин, %2$d работ</string>
     <string name="snackbar_import_error">Некорректный файл резервной копии</string>
+    <string name="settings_new_semester_title">Новый семестр</string>
+    <string name="settings_new_semester_desc">Полный сброс дисциплин, работ и преподавателей</string>
+    <string name="new_semester_step1_title">Новый семестр</string>
+    <string name="new_semester_step1_subtitle">Следующие данные будут удалены без возможности восстановления (тема, язык и расписание звонков сохранятся):</string>
+    <string name="new_semester_item_disciplines">Все дисциплины и их расписание</string>
+    <string name="new_semester_item_works">Все работы и статусы сдачи</string>
+    <string name="new_semester_item_teachers">Список сохранённых преподавателей</string>
+    <string name="new_semester_backup_warning">Восстановить данные без заранее сохранённой резервной копии будет невозможно.</string>
+    <string name="new_semester_step1_confirm">Продолжить</string>
+    <string name="new_semester_step2_title">Подтвердите сброс</string>
+    <string name="new_semester_step2_body">Введите слово «%1$s», чтобы очистить данные и начать новый семестр.</string>
+    <string name="new_semester_confirm_word">Сброс</string>
+    <string name="new_semester_back">Назад</string>
+    <string name="new_semester_step2_confirm">Сбросить всё</string>
+    <string name="snackbar_new_semester_reset_success">Данные семестра очищены</string>
 
     <!-- Other / Disclaimer / About -->
     <string name="settings_section_other">Другое</string>

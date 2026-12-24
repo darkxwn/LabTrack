@@ -27,6 +27,7 @@ import com.darkxwn.labtrack.domain.model.PaletteStyle
 import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
 import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
 import com.darkxwn.labtrack.domain.model.ScreenAnimationStyle
+import com.darkxwn.labtrack.domain.model.TeacherListCodec
 import com.darkxwn.labtrack.domain.model.WeekParity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -41,6 +42,7 @@ class SettingsRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val PURE_BLACK = booleanPreferencesKey("pure_black")
         val USE_DYNAMIC_COLOR = booleanPreferencesKey("use_dynamic_color")
+        val USE_WALLPAPER_SEED_COLOR = booleanPreferencesKey("use_wallpaper_seed_color")
         val ACCENT_COLOR_ARGB = longPreferencesKey("accent_color_argb")
         val CUSTOM_ACCENT_COLORS = stringPreferencesKey("custom_accent_colors")
         val PALETTE_STYLE = stringPreferencesKey("palette_style")
@@ -59,6 +61,7 @@ class SettingsRepository(private val context: Context) {
         val WEEK_PARITY_ANCHOR_EPOCH_DAY = longPreferencesKey("week_parity_anchor_epoch_day")
         val CLASS_SCHEDULE_ENABLED = booleanPreferencesKey("class_schedule_enabled")
         val CLASS_PAIR_TIMES = stringPreferencesKey("class_pair_times")
+        val TEACHERS = stringPreferencesKey("teachers")
         val DEFAULT_NOTIFY_HOUR = intPreferencesKey("default_notify_hour")
         val DEFAULT_NOTIFY_MINUTE = intPreferencesKey("default_notify_minute")
         val REMIND_DAY_BEFORE_CLASS = booleanPreferencesKey("remind_day_before_class")
@@ -79,6 +82,7 @@ class SettingsRepository(private val context: Context) {
             themeMode = enumOrDefault(prefs[Keys.THEME_MODE], AppThemeMode.SYSTEM),
             pureBlack = prefs[Keys.PURE_BLACK] ?: false,
             useDynamicColor = prefs[Keys.USE_DYNAMIC_COLOR] ?: true,
+            useWallpaperSeedColor = prefs[Keys.USE_WALLPAPER_SEED_COLOR] ?: false,
             accentColorArgb = prefs[Keys.ACCENT_COLOR_ARGB]?.let(BaseAccentColor::normalizeOpaqueArgb)
                 ?: BaseAccentColor.DEFAULT_ARGB,
             customAccentColors = decodeCustomColors(prefs[Keys.CUSTOM_ACCENT_COLORS]),
@@ -100,6 +104,7 @@ class SettingsRepository(private val context: Context) {
             weekParityAnchorEpochDay = prefs[Keys.WEEK_PARITY_ANCHOR_EPOCH_DAY] ?: 0L,
             classScheduleEnabled = prefs[Keys.CLASS_SCHEDULE_ENABLED] ?: false,
             classPairTimes = PairTimeDefaults.decode(prefs[Keys.CLASS_PAIR_TIMES]),
+            teachers = TeacherListCodec.decode(prefs[Keys.TEACHERS]),
             defaultNotifyHour = (prefs[Keys.DEFAULT_NOTIFY_HOUR] ?: LabTrackConstants.DEFAULT_NOTIFY_HOUR).coerceIn(0, 23),
             defaultNotifyMinute = (prefs[Keys.DEFAULT_NOTIFY_MINUTE] ?: LabTrackConstants.DEFAULT_NOTIFY_MINUTE).coerceIn(0, 59),
             remindDayBeforeClass = prefs[Keys.REMIND_DAY_BEFORE_CLASS] ?: true,
@@ -150,7 +155,15 @@ class SettingsRepository(private val context: Context) {
         val normalized = BaseAccentColor.normalizeOpaqueArgb(argb)
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.USE_DYNAMIC_COLOR] = false
+            prefs[Keys.USE_WALLPAPER_SEED_COLOR] = false
             prefs[Keys.ACCENT_COLOR_ARGB] = normalized
+        }
+    }
+
+    suspend fun selectWallpaperSeedColor() {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.USE_DYNAMIC_COLOR] = false
+            prefs[Keys.USE_WALLPAPER_SEED_COLOR] = true
         }
     }
 
@@ -162,6 +175,7 @@ class SettingsRepository(private val context: Context) {
             val updated = if (isBase || normalized in current) current else current + normalized
             prefs[Keys.CUSTOM_ACCENT_COLORS] = encodeCustomColors(updated)
             prefs[Keys.USE_DYNAMIC_COLOR] = false
+            prefs[Keys.USE_WALLPAPER_SEED_COLOR] = false
             prefs[Keys.ACCENT_COLOR_ARGB] = normalized
         }
     }
@@ -252,6 +266,39 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun setTeachers(teachers: List<String>) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.TEACHERS] = TeacherListCodec.encode(teachers)
+        }
+    }
+
+    suspend fun addTeacher(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val current = TeacherListCodec.decode(prefs[Keys.TEACHERS])
+            prefs[Keys.TEACHERS] = TeacherListCodec.encode(current + trimmed)
+        }
+    }
+
+    suspend fun removeTeacher(name: String) {
+        context.settingsDataStore.edit { prefs ->
+            val current = TeacherListCodec.decode(prefs[Keys.TEACHERS])
+            val updated = current.filterNot { it.equals(name.trim(), ignoreCase = true) }
+            prefs[Keys.TEACHERS] = TeacherListCodec.encode(updated)
+        }
+    }
+
+    suspend fun renameTeacher(oldName: String, newName: String) {
+        val trimmedNew = newName.trim()
+        if (trimmedNew.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            val current = TeacherListCodec.decode(prefs[Keys.TEACHERS])
+            val updated = current.map { if (it.equals(oldName.trim(), ignoreCase = true)) trimmedNew else it }
+            prefs[Keys.TEACHERS] = TeacherListCodec.encode(updated)
+        }
+    }
+
     suspend fun setDefaultNotifyTime(hour: Int, minute: Int) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.DEFAULT_NOTIFY_HOUR] = hour.coerceIn(0, 23)
@@ -296,6 +343,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.THEME_MODE] = imported.themeMode.name
             prefs[Keys.PURE_BLACK] = imported.pureBlack
             prefs[Keys.USE_DYNAMIC_COLOR] = imported.useDynamicColor
+            prefs[Keys.USE_WALLPAPER_SEED_COLOR] = imported.useWallpaperSeedColor
             prefs[Keys.ACCENT_COLOR_ARGB] = BaseAccentColor.normalizeOpaqueArgb(imported.accentColorArgb)
             prefs[Keys.CUSTOM_ACCENT_COLORS] = encodeCustomColors(
                 imported.customAccentColors.map(BaseAccentColor::normalizeOpaqueArgb).distinct()
@@ -320,6 +368,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.WEEK_PARITY_ANCHOR_EPOCH_DAY] = imported.weekParityAnchorEpochDay
             prefs[Keys.CLASS_SCHEDULE_ENABLED] = imported.classScheduleEnabled
             prefs[Keys.CLASS_PAIR_TIMES] = PairTimeDefaults.encode(imported.classPairTimes)
+            prefs[Keys.TEACHERS] = TeacherListCodec.encode(imported.teachers)
             prefs[Keys.DEFAULT_NOTIFY_HOUR] = imported.defaultNotifyHour.coerceIn(0, 23)
             prefs[Keys.DEFAULT_NOTIFY_MINUTE] = imported.defaultNotifyMinute.coerceIn(0, 59)
             prefs[Keys.REMIND_DAY_BEFORE_CLASS] = imported.remindDayBeforeClass

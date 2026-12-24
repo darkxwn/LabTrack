@@ -343,6 +343,45 @@ object PairTimeDefaults {
     }
 }
 
+object TeacherListCodec {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun normalize(list: List<String>): List<String> {
+        val seen = mutableSetOf<String>()
+        val result = mutableListOf<String>()
+        list.forEach { raw ->
+            val trimmed = raw.trim()
+            if (trimmed.isNotEmpty()) {
+                val key = trimmed.lowercase(Locale.getDefault())
+                if (seen.add(key)) {
+                    result.add(trimmed)
+                }
+            }
+        }
+        return result.sortedWith(String.CASE_INSENSITIVE_ORDER)
+    }
+
+    fun encode(list: List<String>): String =
+        runCatching { json.encodeToString(normalize(list)) }.getOrDefault("[]")
+
+    fun decode(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching { normalize(json.decodeFromString<List<String>>(raw)) }
+            .getOrDefault(emptyList())
+    }
+}
+
+object WorkOrdering {
+    fun sort(works: List<WorkItem>): List<WorkItem> =
+        works.sortedWith(
+            compareBy<WorkItem>(
+                { if (it.type == WorkType.COURSEWORK) 1 else 0 },
+                { it.orderIndex },
+                { it.id }
+            )
+        )
+}
+
 object LabTrackConstants {
     const val DEFAULT_NOTIFY_HOUR = 18
     const val DEFAULT_NOTIFY_MINUTE = 0
@@ -353,6 +392,7 @@ data class AppSettings(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val pureBlack: Boolean = false,
     val useDynamicColor: Boolean = true,
+    val useWallpaperSeedColor: Boolean = false,
     val accentColorArgb: Long = BaseAccentColor.DEFAULT_ARGB,
     val customAccentColors: List<Long> = emptyList(),
     val paletteStyle: PaletteStyle = PaletteStyle.VIBRANT,
@@ -373,6 +413,7 @@ data class AppSettings(
     val weekParityAnchorEpochDay: Long = 0L,
     val classScheduleEnabled: Boolean = false,
     val classPairTimes: List<PairTimeSlot> = PairTimeDefaults.DEFAULT_PAIRS,
+    val teachers: List<String> = emptyList(),
     val defaultNotifyHour: Int = LabTrackConstants.DEFAULT_NOTIFY_HOUR,
     val defaultNotifyMinute: Int = LabTrackConstants.DEFAULT_NOTIFY_MINUTE,
     val remindDayBeforeClass: Boolean = true,

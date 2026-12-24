@@ -80,6 +80,7 @@ sealed interface UiFeedbackEvent {
     data object ExportError : UiFeedbackEvent
     data class ImportSuccess(val summary: ImportSummary) : UiFeedbackEvent
     data object ImportError : UiFeedbackEvent
+    data object NewSemesterResetSuccess : UiFeedbackEvent
 }
 
 class LabTrackViewModel(
@@ -154,6 +155,10 @@ class LabTrackViewModel(
         viewModelScope.launch { settingsRepository.selectAccentColor(argb) }
     }
 
+    fun selectWallpaperSeedColor() {
+        viewModelScope.launch { settingsRepository.selectWallpaperSeedColor() }
+    }
+
     fun addCustomAccentColor(argb: Long) {
         viewModelScope.launch { settingsRepository.addCustomAccentColor(argb) }
     }
@@ -225,6 +230,25 @@ class LabTrackViewModel(
                 if (slot.number == updatedSlot.number) updatedSlot else slot
             }
             settingsRepository.setClassPairTimes(updated)
+        }
+    }
+
+    fun addTeacher(name: String) {
+        viewModelScope.launch { settingsRepository.addTeacher(name) }
+    }
+
+    fun renameTeacher(oldName: String, newName: String) {
+        viewModelScope.launch { repository.renameTeacherEverywhere(oldName, newName) }
+    }
+
+    fun removeTeacher(name: String) {
+        viewModelScope.launch { settingsRepository.removeTeacher(name) }
+    }
+
+    fun performNewSemesterReset() {
+        viewModelScope.launch {
+            repository.performNewSemesterReset()
+            _events.tryEmit(UiFeedbackEvent.NewSemesterResetSuccess)
         }
     }
 

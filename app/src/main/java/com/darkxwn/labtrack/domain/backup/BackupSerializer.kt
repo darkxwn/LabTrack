@@ -20,6 +20,7 @@ import com.darkxwn.labtrack.domain.model.ProgressDefenseDisplayMode
 import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
 import com.darkxwn.labtrack.domain.model.ScheduleSlot
 import com.darkxwn.labtrack.domain.model.ScreenAnimationStyle
+import com.darkxwn.labtrack.domain.model.TeacherListCodec
 import com.darkxwn.labtrack.domain.model.WeekParity
 import com.darkxwn.labtrack.domain.model.WorkItem
 import com.darkxwn.labtrack.domain.model.WorkStatus
@@ -79,6 +80,7 @@ data class SettingsBackupDto(
     val themeMode: String? = null,
     val pureBlack: Boolean? = null,
     val useDynamicColor: Boolean? = null,
+    val useWallpaperSeedColor: Boolean? = null,
     val accentColorArgb: Long? = null,
     val customAccentColors: List<Long>? = null,
     val paletteStyle: String? = null,
@@ -97,6 +99,7 @@ data class SettingsBackupDto(
     val weekParityAnchorEpochDay: Long? = null,
     val classScheduleEnabled: Boolean? = null,
     val classPairTimes: List<PairTimeSlot>? = null,
+    val teachers: List<String>? = null,
     val defaultNotifyHour: Int? = null,
     val defaultNotifyMinute: Int? = null,
     val remindDayBeforeClass: Boolean? = null,
@@ -162,6 +165,7 @@ object BackupSerializer {
                 themeMode = settings.themeMode.name,
                 pureBlack = settings.pureBlack,
                 useDynamicColor = settings.useDynamicColor,
+                useWallpaperSeedColor = settings.useWallpaperSeedColor,
                 accentColorArgb = settings.accentColorArgb,
                 customAccentColors = settings.customAccentColors,
                 paletteStyle = settings.paletteStyle.name,
@@ -180,6 +184,7 @@ object BackupSerializer {
                 weekParityAnchorEpochDay = settings.weekParityAnchorEpochDay,
                 classScheduleEnabled = settings.classScheduleEnabled,
                 classPairTimes = settings.classPairTimes,
+                teachers = settings.teachers,
                 defaultNotifyHour = settings.defaultNotifyHour,
                 defaultNotifyMinute = settings.defaultNotifyMinute,
                 remindDayBeforeClass = settings.remindDayBeforeClass,
@@ -240,6 +245,7 @@ object BackupSerializer {
                 themeMode = enumOrDefault(s.themeMode, AppThemeMode.SYSTEM),
                 pureBlack = s.pureBlack ?: false,
                 useDynamicColor = s.useDynamicColor ?: true,
+                useWallpaperSeedColor = s.useWallpaperSeedColor ?: false,
                 accentColorArgb = s.accentColorArgb?.let(BaseAccentColor::normalizeOpaqueArgb)
                     ?: BaseAccentColor.DEFAULT_ARGB,
                 customAccentColors = s.customAccentColors.orEmpty()
@@ -261,6 +267,7 @@ object BackupSerializer {
                 weekParityAnchorEpochDay = s.weekParityAnchorEpochDay ?: 0L,
                 classScheduleEnabled = s.classScheduleEnabled ?: false,
                 classPairTimes = s.classPairTimes?.let(PairTimeDefaults::normalize) ?: PairTimeDefaults.DEFAULT_PAIRS,
+                teachers = s.teachers?.let(TeacherListCodec::normalize) ?: emptyList(),
                 defaultNotifyHour = (s.defaultNotifyHour ?: LabTrackConstants.DEFAULT_NOTIFY_HOUR).coerceIn(0, 23),
                 defaultNotifyMinute = (s.defaultNotifyMinute ?: LabTrackConstants.DEFAULT_NOTIFY_MINUTE).coerceIn(0, 59),
                 remindDayBeforeClass = s.remindDayBeforeClass ?: true,

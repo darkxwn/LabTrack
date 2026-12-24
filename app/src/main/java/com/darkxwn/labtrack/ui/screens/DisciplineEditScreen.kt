@@ -1,14 +1,22 @@
 package com.darkxwn.labtrack.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,10 +37,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -50,9 +58,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +102,7 @@ fun DisciplineEditScreen(
     liquidGlassLevel: LiquidGlassLevel,
     classScheduleEnabled: Boolean,
     classPairTimes: List<PairTimeSlot>,
+    savedTeachers: List<String>,
     loadDiscipline: suspend (Long) -> Discipline?,
     onSave: (Discipline, List<WorkItem>?) -> Unit,
     onAddWorkBatch: (WorkType, String, Int) -> Unit,
@@ -250,6 +265,7 @@ fun DisciplineEditScreen(
                 buttonLabel = stringResource(R.string.action_add_teacher),
                 fieldLabel = stringResource(R.string.field_teacher_label),
                 singleLine = true,
+                suggestions = savedTeachers,
                 onExpand = { showTeacherField = true },
                 onValueChange = { teacher = it },
                 onCollapse = {
@@ -337,7 +353,8 @@ fun DisciplineEditScreen(
                     }
                 }
             } else if (liveItem != null) {
-                val existingPrimaryType = liveItem.regularWorks.firstOrNull()?.type ?: WorkType.LAB
+                val regularWorks = liveItem.regularWorks
+                val existingPrimaryType = regularWorks.firstOrNull()?.type ?: WorkType.LAB
                 val existingPrimaryPrefix = workTypeDefaultPrefix(existingPrimaryType)
                 val existingCoursework = liveItem.courseworkWorks.firstOrNull()
 
@@ -346,64 +363,25 @@ fun DisciplineEditScreen(
                     shape = RoundedCornerShape(22.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        liveItem.works.forEachIndexed { idx, work ->
+                        regularWorks.forEachIndexed { idx, work ->
                             if (idx > 0) {
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                                     modifier = Modifier.padding(horizontal = 16.dp)
                                 )
                             }
-                            val statusColors = statusColors(work.status)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = work.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = workTypeLabel(work.type),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(100.dp),
-                                    color = statusColors.second
-                                ) {
-                                    Text(
-                                        text = workStatusLabel(work.status),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = statusColors.third,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { onDeleteWork(work.id) },
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.action_delete),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
+                            EditorWorkRowItem(
+                                work = work,
+                                onDelete = { onDeleteWork(work.id) }
+                            )
                         }
 
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
+                        if (regularWorks.isNotEmpty()) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
 
                         Row(
                             modifier = Modifier
@@ -424,12 +402,15 @@ fun DisciplineEditScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
+                    }
+                }
 
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-
+                // Separate Coursework card
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = RoundedCornerShape(22.dp)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -451,11 +432,19 @@ fun DisciplineEditScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                text = stringResource(R.string.editor_has_coursework_label),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.editor_has_coursework_label),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = stringResource(R.string.editor_has_coursework_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
                             Switch(
                                 checked = existingCoursework != null,
                                 onCheckedChange = { checked ->
@@ -472,6 +461,16 @@ fun DisciplineEditScreen(
                                         onDeleteWork(existingCoursework.id)
                                     }
                                 }
+                            )
+                        }
+                        if (existingCoursework != null) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                            EditorWorkRowItem(
+                                work = existingCoursework,
+                                onDelete = { onDeleteWork(existingCoursework.id) }
                             )
                         }
                     }
@@ -545,25 +544,11 @@ fun DisciplineEditScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                FilterChip(
-                                    selected = pendingPairNumber == null,
-                                    onClick = { pendingPairNumber = null },
-                                    label = { Text(stringResource(R.string.editor_pair_none)) }
-                                )
-                                classPairTimes.forEach { pair ->
-                                    FilterChip(
-                                        selected = pendingPairNumber == pair.number,
-                                        onClick = { pendingPairNumber = pair.number },
-                                        label = { Text("${pair.number}") }
-                                    )
-                                }
-                            }
+                            PairNumberSegmentedControl(
+                                pairNumbers = classPairTimes.map { it.number },
+                                selected = pendingPairNumber,
+                                onSelect = { pendingPairNumber = it }
+                            )
                         }
                     }
 
@@ -658,6 +643,144 @@ fun DisciplineEditScreen(
 }
 
 @Composable
+private fun EditorWorkRowItem(
+    work: WorkItem,
+    onDelete: () -> Unit
+) {
+    val colors = statusColors(work.status)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = work.title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = workTypeLabel(work.type),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(100.dp),
+            color = colors.second
+        ) {
+            Text(
+                text = workStatusLabel(work.status),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.third,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier.size(34.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.action_delete),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PairNumberSegmentedControl(
+    pairNumbers: List<Int>,
+    selected: Int?,
+    onSelect: (Int?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val options: List<Int?> = listOf(null) + pairNumbers
+    val targetIndex = options.indexOf(selected).coerceAtLeast(0)
+    val animatedIndex by animateFloatAsState(
+        targetValue = targetIndex.toFloat(),
+        animationSpec = spring(stiffness = 380f, dampingRatio = 0.88f),
+        label = "pairSegmentedIndex"
+    )
+    val pillColor = MaterialTheme.colorScheme.primary
+    val outerShape = RoundedCornerShape(100.dp)
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = outerShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(3.dp)
+                .height(IntrinsicSize.Min)
+                .drawBehind {
+                    val segmentWidth = size.width / options.size
+                    val corner = size.height / 2f
+                    drawRoundRect(
+                        color = pillColor,
+                        topLeft = Offset(x = segmentWidth * animatedIndex, y = 0f),
+                        size = Size(width = segmentWidth, height = size.height),
+                        cornerRadius = CornerRadius(corner, corner)
+                    )
+                }
+        ) {
+            options.forEach { number ->
+                val isSelected = selected == number
+                val contentColor by animateColorAsState(
+                    targetValue = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                    label = "pairSegmentColor"
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(outerShape)
+                        .semantics { this.selected = isSelected }
+                        .clickable(role = Role.Tab) { onSelect(number) }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (number == null) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.editor_pair_none),
+                            tint = contentColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    } else {
+                        Text(
+                            text = number.toString(),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = contentColor,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun EditorExpandableFieldButton(
     expanded: Boolean,
     value: String,
@@ -665,6 +788,7 @@ private fun EditorExpandableFieldButton(
     buttonLabel: String,
     fieldLabel: String,
     singleLine: Boolean,
+    suggestions: List<String> = emptyList(),
     onExpand: () -> Unit,
     onValueChange: (String) -> Unit,
     onCollapse: () -> Unit
@@ -675,26 +799,53 @@ private fun EditorExpandableFieldButton(
         modifier = Modifier.fillMaxWidth()
     ) {
         AnimatedVisibility(visible = expanded) {
-            OutlinedTextField(
-                value = value,
-                onValueChange = onValueChange,
-                label = { Text(fieldLabel) },
-                singleLine = singleLine,
-                maxLines = if (singleLine) 1 else 3,
-                shape = RoundedCornerShape(14.dp),
-                trailingIcon = {
-                    IconButton(onClick = onCollapse) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.action_cancel),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                },
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp)
-            )
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    label = { Text(fieldLabel) },
+                    singleLine = singleLine,
+                    maxLines = if (singleLine) 1 else 3,
+                    shape = RoundedCornerShape(14.dp),
+                    trailingIcon = {
+                        IconButton(onClick = onCollapse) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.action_cancel),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (suggestions.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        suggestions.forEach { suggestion ->
+                            InputChip(
+                                selected = value.trim().equals(suggestion, ignoreCase = true),
+                                onClick = { onValueChange(suggestion) },
+                                label = {
+                                    Text(
+                                        text = suggestion,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
         }
         if (!expanded) {
             Row(

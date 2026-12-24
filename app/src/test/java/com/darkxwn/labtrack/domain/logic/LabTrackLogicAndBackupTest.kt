@@ -11,8 +11,10 @@ import com.darkxwn.labtrack.domain.model.QuietHoursBehavior
 import com.darkxwn.labtrack.domain.model.ScheduleSlot
 import com.darkxwn.labtrack.domain.model.WeekParity
 import com.darkxwn.labtrack.domain.model.WorkItem
+import com.darkxwn.labtrack.domain.model.WorkOrdering
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.domain.model.WorkType
+import com.darkxwn.labtrack.domain.model.TeacherListCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -155,8 +157,10 @@ class LabTrackLogicAndBackupTest {
             status = WorkStatus.READY_TO_DEFEND
         )
         val settings = AppSettings(
+            useWallpaperSeedColor = true,
             progressDefenseDisplayMode = ProgressDefenseDisplayMode.BOTTOM_CHIP,
             disciplineProgressBarMode = DisciplineProgressBarMode.STATUS_GROUPS,
+            teachers = listOf("Dr. Smith", "Prof. Petrov"),
             remindDayBeforeClass = true,
             remindDayOfClass = true
         )
@@ -170,8 +174,10 @@ class LabTrackLogicAndBackupTest {
         assertEquals(1, decoded.works.size)
         assertEquals(WorkType.COURSEWORK, decoded.works.first().type)
         assertEquals(WorkStatus.READY_TO_DEFEND, decoded.works.first().status)
+        assertEquals(true, decoded.settings?.useWallpaperSeedColor)
         assertEquals(ProgressDefenseDisplayMode.BOTTOM_CHIP, decoded.settings?.progressDefenseDisplayMode)
         assertEquals(DisciplineProgressBarMode.STATUS_GROUPS, decoded.settings?.disciplineProgressBarMode)
+        assertEquals(listOf("Dr. Smith", "Prof. Petrov"), decoded.settings?.teachers)
         assertEquals(true, decoded.settings?.remindDayOfClass)
     }
 
@@ -215,5 +221,23 @@ class LabTrackLogicAndBackupTest {
         assertEquals("08:00–09:35", PairTimeDefaults.DEFAULT_PAIRS[0].formatted())
         assertEquals("09:55–11:30", PairTimeDefaults.DEFAULT_PAIRS[1].formatted())
         assertEquals("17:15–19:00", PairTimeDefaults.DEFAULT_PAIRS[5].formatted())
+    }
+
+    @Test
+    fun workOrderingPlacesRegularWorksBeforeCoursework() {
+        val works = listOf(
+            WorkItem(id = 1, type = WorkType.LAB, title = "L1", orderIndex = 0),
+            WorkItem(id = 2, type = WorkType.COURSEWORK, title = "CW", orderIndex = 1),
+            WorkItem(id = 3, type = WorkType.LAB, title = "L2", orderIndex = 2)
+        )
+        val sorted = WorkOrdering.sort(works)
+        assertEquals(listOf("L1", "L2", "CW"), sorted.map { it.title })
+    }
+
+    @Test
+    fun teacherListCodecDeduplicatesAndTrims() {
+        val encoded = TeacherListCodec.encode(listOf("  Ivanov ", "ivanov", "Petrov", "", "   "))
+        val decoded = TeacherListCodec.decode(encoded)
+        assertEquals(listOf("Ivanov", "Petrov"), decoded)
     }
 }

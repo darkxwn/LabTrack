@@ -13,6 +13,7 @@ import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
 import com.darkxwn.labtrack.domain.model.ScheduleCodec
 import com.darkxwn.labtrack.domain.model.WorkItem
+import com.darkxwn.labtrack.domain.model.WorkOrdering
 import com.darkxwn.labtrack.domain.model.WorkStatus
 import com.darkxwn.labtrack.domain.model.WorkType
 import com.darkxwn.labtrack.notifications.AndroidAlarmScheduler
@@ -37,7 +38,7 @@ class LabTrackRepository(
             val domain = entity.toDomain()
             DisciplineWithWorks(
                 discipline = domain,
-                works = worksByDiscipline[domain.id].orEmpty()
+                works = WorkOrdering.sort(worksByDiscipline[domain.id].orEmpty())
             )
         }
     }
@@ -49,7 +50,7 @@ class LabTrackRepository(
             val domain = entity.toDomain()
             DisciplineWithWorks(
                 discipline = domain,
-                works = worksByDiscipline[domain.id].orEmpty()
+                works = WorkOrdering.sort(worksByDiscipline[domain.id].orEmpty())
             )
         }
     }
@@ -99,8 +100,36 @@ class LabTrackRepository(
             }
             id
         }
+        val trimmedTeacher = discipline.teacher.trim()
+        if (trimmedTeacher.isNotEmpty()) {
+            settingsRepository.addTeacher(trimmedTeacher)
+        }
         rescheduleAllAlarms()
         return savedId
+    }
+
+    suspend fun renameTeacherEverywhere(oldName: String, newName: String) {
+        val trimmedOld = oldName.trim()
+        val trimmedNew = newName.trim()
+        if (trimmedOld.isEmpty() || trimmedNew.isEmpty()) return
+        val now = System.currentTimeMillis()
+        database.withTransaction {
+            disciplineDao.getAll().forEach { entity ->
+                if (entity.teacher.trim().equals(trimmedOld, ignoreCase = true)) {
+                    disciplineDao.update(entity.copy(teacher = trimmedNew, updatedAtEpochMillis = now))
+                }
+            }
+        }
+        settingsRepository.renameTeacher(trimmedOld, trimmedNew)
+    }
+
+    suspend fun performNewSemesterReset() {
+        database.withTransaction {
+            workItemDao.deleteAll()
+            disciplineDao.deleteAll()
+        }
+        settingsRepository.setTeachers(emptyList())
+        rescheduleAllAlarms()
     }
 
     suspend fun deleteDiscipline(disciplineId: Long) {
@@ -116,16 +145,30 @@ class LabTrackRepository(
                 work.id
             } else {
                 val existing = workItemDao.getByDisciplineId(work.disciplineId)
-                val nextIndex = (existing.maxOfOrNull { it.orderIndex } ?: -1) + 1
                 val discUid = work.disciplineUid.ifBlank {
                     disciplineDao.getById(work.disciplineId)?.uid.orEmpty()
+                }
+                val insertOrderIndex = if (work.type == WorkType.COURSEWORK) {
+                    (existing.maxOfOrNull { it.orderIndex } ?: -1) + 1
+                } else {
+                    val regular = existing.filter { WorkType.fromRaw(it.type) != WorkType.COURSEWORK }
+                    val coursework = existing.filter { WorkType.fromRaw(it.type) == WorkType.COURSEWORK }
+                    val nextRegular = (regular.maxOfOrNull { it.orderIndex } ?: -1) + 1
+                    var cwIdx = nextRegular + 1
+                    coursework.sortedWith(compareBy<WorkItemEntity>({ it.orderIndex }, { it.id })).forEach { cw ->
+                        if (cw.orderIndex < cwIdx) {
+                            workItemDao.update(cw.copy(orderIndex = cwIdx, updatedAtEpochMillis = now))
+                        }
+                        cwIdx++
+                    }
+                    nextRegular
                 }
                 workItemDao.insert(
                     work.copy(
                         id = 0L,
                         uid = work.uid.ifBlank { UUID.randomUUID().toString() },
                         disciplineUid = discUid,
-                        orderIndex = nextIndex,
+                        orderIndex = insertOrderIndex,
                         updatedAtEpochMillis = now
                     ).toEntity()
                 )
@@ -147,7 +190,22 @@ class LabTrackRepository(
             val disc = disciplineDao.getById(disciplineId) ?: return@withTransaction
             val existing = workItemDao.getByDisciplineId(disciplineId)
             val existingSameTypeCount = existing.count { WorkType.fromRaw(it.type) == type }
-            var orderIndex = (existing.maxOfOrNull { it.orderIndex } ?: -1) + 1
+            val startOrderIndex = if (type == WorkType.COURSEWORK) {
+                (existing.maxOfOrNull { it.orderIndex } ?: -1) + 1
+            } else {
+                val regular = existing.filter { WorkType.fromRaw(it.type) != WorkType.COURSEWORK }
+                val coursework = existing.filter { WorkType.fromRaw(it.type) == WorkType.COURSEWORK }
+                val nextRegular = (regular.maxOfOrNull { it.orderIndex } ?: -1) + 1
+                var cwIdx = nextRegular + safeCount
+                coursework.sortedWith(compareBy<WorkItemEntity>({ it.orderIndex }, { it.id })).forEach { cw ->
+                    if (cw.orderIndex < cwIdx) {
+                        workItemDao.update(cw.copy(orderIndex = cwIdx, updatedAtEpochMillis = now))
+                    }
+                    cwIdx++
+                }
+                nextRegular
+            }
+            var orderIndex = startOrderIndex
             val entities = (1..safeCount).map { idx ->
                 val number = existingSameTypeCount + idx
                 val title = if (safeCount == 1 && type == WorkType.COURSEWORK && existingSameTypeCount == 0) {

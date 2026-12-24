@@ -94,17 +94,14 @@ fun OverallProgressWidgetCard(
             shape = cardShape,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                // Header pinned across the top of the card
+                if (stats.total == 0) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = stringResource(R.string.home_progress_title),
@@ -112,142 +109,171 @@ fun OverallProgressWidgetCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = if (stats.total == 0) {
-                                stringResource(R.string.home_progress_subtitle_empty)
-                            } else {
-                                stringResource(R.string.home_progress_disciplines_count, disciplineCount)
-                            },
+                            text = stringResource(R.string.home_progress_subtitle_empty),
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-
+                } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = stringResource(R.string.status_submitted),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = stringResource(R.string.home_progress_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = buildAnnotatedString {
-                                withStyle(
-                                    SpanStyle(
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                ) {
-                                    append(stats.submitted.toString())
-                                }
-                                withStyle(
-                                    SpanStyle(
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-                                    )
-                                ) {
-                                    append(" / ${stats.total}")
-                                }
-                            }
+                            text = stringResource(R.string.home_progress_disciplines_count, disciplineCount),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
+                }
 
-                    if (displayMode == ProgressDefenseDisplayMode.RING_SEGMENT) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = stringResource(R.string.status_ready_to_defend),
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = stringResource(R.string.status_submitted),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = stats.readyToDefend.toString(),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                text = buildAnnotatedString {
+                                    withStyle(
+                                        SpanStyle(
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    ) {
+                                        append(stats.submitted.toString())
+                                    }
+                                    withStyle(
+                                        SpanStyle(
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                                        )
+                                    ) {
+                                        append(" / ${stats.total}")
+                                    }
+                                }
                             )
+                        }
+
+                        if (displayMode == ProgressDefenseDisplayMode.RING_SEGMENT) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.status_ready_to_defend),
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stats.readyToDefend.toString(),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
+                                    fontWeight = FontWeight.Bold,
+                                    color = readyArcColor
+                                )
+                            }
                         }
                     }
-                }
 
-                Box(
-                    modifier = Modifier.size(102.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.size(102.dp)) {
-                        val strokePx = 11.dp.toPx()
-                        val inset = strokePx / 2f
-                        val arcSize = Size(size.width - strokePx, size.height - strokePx)
-                        val topLeft = Offset(inset, inset)
+                    Box(
+                        modifier = Modifier.size(102.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.size(102.dp)) {
+                            val strokePx = 11.dp.toPx()
+                            val inset = strokePx / 2f
+                            val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                            val topLeft = Offset(inset, inset)
 
-                        val remaining = (1f - animatedSubmitted - animatedReady).coerceAtLeast(0f)
-                        val segments = buildList<Pair<Float, Color>> {
-                            if (animatedSubmitted > 0.002f) add(animatedSubmitted to submittedArcColor)
-                            if (animatedReady > 0.002f) add(animatedReady to readyArcColor)
-                            if (remaining > 0.002f) add(remaining to trackColor)
-                        }
+                            val remaining = (1f - animatedSubmitted - animatedReady).coerceAtLeast(0f)
+                            val segments = buildList<Pair<Float, Color>> {
+                                if (animatedSubmitted > 0.002f) add(animatedSubmitted to submittedArcColor)
+                                if (animatedReady > 0.002f) add(animatedReady to readyArcColor)
+                                if (remaining > 0.002f) add(remaining to trackColor)
+                            }
 
-                        if (segments.isEmpty()) {
-                            drawArc(
-                                color = trackColor,
-                                startAngle = 0f,
-                                sweepAngle = 360f,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                            )
-                        } else if (segments.size == 1) {
-                            drawArc(
-                                color = segments.first().second,
-                                startAngle = -90f,
-                                sweepAngle = 360f,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                            )
-                        } else {
-                            // Leave extra angular gap so Round caps never collide with adjacent segments
-                            val gapDeg = 18f
-                            var startAngle = -90f
-                            segments.forEach { (frac, color) ->
-                                val rawSweep = frac * 360f
-                                val sweep = (rawSweep - gapDeg).coerceAtLeast(1f)
+                            if (segments.isEmpty()) {
                                 drawArc(
-                                    color = color,
-                                    startAngle = startAngle + gapDeg / 2f,
-                                    sweepAngle = sweep,
+                                    color = trackColor,
+                                    startAngle = 0f,
+                                    sweepAngle = 360f,
                                     useCenter = false,
                                     topLeft = topLeft,
                                     size = arcSize,
                                     style = Stroke(width = strokePx, cap = StrokeCap.Round)
                                 )
-                                startAngle += rawSweep
+                            } else if (segments.size == 1) {
+                                drawArc(
+                                    color = segments.first().second,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                )
+                            } else {
+                                // Leave extra angular gap so Round caps never collide with adjacent segments
+                                val gapDeg = 18f
+                                var startAngle = -90f
+                                segments.forEach { (frac, color) ->
+                                    val rawSweep = frac * 360f
+                                    val sweep = (rawSweep - gapDeg).coerceAtLeast(1f)
+                                    drawArc(
+                                        color = color,
+                                        startAngle = startAngle + gapDeg / 2f,
+                                        sweepAngle = sweep,
+                                        useCenter = false,
+                                        topLeft = topLeft,
+                                        size = arcSize,
+                                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                    )
+                                    startAngle += rawSweep
+                                }
                             }
                         }
-                    }
 
-                    Text(
-                        text = "${stats.submittedPercent}%",
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                        Text(
+                            text = "${stats.submittedPercent}%",
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
         }

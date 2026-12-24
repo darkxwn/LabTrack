@@ -1,5 +1,7 @@
 package com.darkxwn.labtrack.ui.theme
 
+import android.app.WallpaperManager
+import android.content.Context
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -17,11 +19,19 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -167,11 +177,61 @@ private fun rememberAnimatedColorScheme(target: ColorScheme): ColorScheme = targ
     surfaceContainerHighest = animateThemeColor(target.surfaceContainerHighest)
 )
 
+fun resolveWallpaperSeedColorArgb(context: Context): Long? {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        runCatching {
+            val raw = dynamicLightColorScheme(context).primary.toArgb()
+            BaseAccentColor.normalizeOpaqueArgb(raw.toLong())
+        }.getOrElse {
+            runCatching {
+                val fallback = context.getColor(android.R.color.system_accent1_600)
+                BaseAccentColor.normalizeOpaqueArgb(fallback.toLong())
+            }.getOrNull()
+        }
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+        runCatching {
+            val wallpaperColors = WallpaperManager.getInstance(context)
+                .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+            wallpaperColors?.primaryColor?.toArgb()?.let {
+                BaseAccentColor.normalizeOpaqueArgb(it.toLong())
+            }
+        }.getOrNull()
+    } else {
+        null
+    }
+}
+
+@Composable
+fun rememberWallpaperSeedColorArgb(): Long? {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var seedArgb by remember(context, configuration) {
+        mutableStateOf(resolveWallpaperSeedColorArgb(context))
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val refreshed = resolveWallpaperSeedColorArgb(context)
+                if (refreshed != seedArgb) {
+                    seedArgb = refreshed
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    return seedArgb
+}
+
 @Composable
 fun LabTrackTheme(
     themeMode: AppThemeMode,
     pureBlack: Boolean = false,
     useDynamicColor: Boolean = true,
+    useWallpaperSeedColor: Boolean = false,
     accentColorArgb: Long = BaseAccentColor.DEFAULT_ARGB,
     paletteStyle: PaletteStyle = PaletteStyle.VIBRANT,
     appFont: AppFont = AppFont.SYSTEM,
@@ -181,6 +241,7 @@ fun LabTrackTheme(
 ) {
     val useDark = isLabTrackDarkTheme(themeMode)
     val context = LocalContext.current
+    val wallpaperSeedArgb = rememberWallpaperSeedColorArgb()
     val baseDensity = LocalDensity.current
     val appliedDensity = if (useSystemFontScale) {
         baseDensity
@@ -191,15 +252,35 @@ fun LabTrackTheme(
         )
     }
 
-    val baseScheme = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        remember(accentColorArgb, useDark, paletteStyle) {
-            buildAccentColorScheme(
-                accentColorArgb = accentColorArgb,
-                useDark = useDark,
-                paletteStyle = paletteStyle
-            )
+    val baseScheme = when {
+        useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            remember(context, useDark, wallpaperSeedArgb) {
+                if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+        }
+        useWallpaperSeedColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            remember(context, useDark, paletteStyle, wallpaperSeedArgb) {
+                val dynamicBase = if (useDark) {
+                    dynamicDarkColorScheme(context)
+                } else {
+                    dynamicLightColorScheme(context)
+                }
+                dynamicBase.withPaletteStyle(paletteStyle = paletteStyle, useDark = useDark)
+            }
+        }
+        else -> {
+            val effectiveAccentArgb = if (useWallpaperSeedColor && wallpaperSeedArgb != null) {
+                wallpaperSeedArgb
+            } else {
+                accentColorArgb
+            }
+            remember(effectiveAccentArgb, useDark, paletteStyle) {
+                buildAccentColorScheme(
+                    accentColorArgb = effectiveAccentArgb,
+                    useDark = useDark,
+                    paletteStyle = paletteStyle
+                )
+            }
         }
     }
     val targetScheme = remember(baseScheme, useDark, pureBlack) {
@@ -221,6 +302,125 @@ fun LabTrackTheme(
                 content()
             }
         }
+    }
+}
+
+private fun blendColor(base: Color, overlay: Color, ratio: Float): Color =
+    Color(ColorUtils.blendARGB(base.toArgb(), overlay.toArgb(), ratio.coerceIn(0f, 1f)))
+
+private fun Color.scaleSaturation(factor: Float): Color {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(toArgb(), hsl)
+    hsl[1] = (hsl[1] * factor).coerceIn(0f, 1f)
+    return Color(ColorUtils.HSLToColor(hsl))
+}
+
+private fun Color.toGrayscale(): Color = scaleSaturation(0f)
+
+private fun ColorScheme.withPaletteStyle(
+    paletteStyle: PaletteStyle,
+    useDark: Boolean
+): ColorScheme = when (paletteStyle) {
+    PaletteStyle.VIBRANT -> this
+
+    PaletteStyle.TINTED -> {
+        val tint = if (useDark) primaryContainer else primary
+        val bgRatio = if (useDark) 0.16f else 0.06f
+        val lowRatio = if (useDark) 0.18f else 0.07f
+        val midRatio = if (useDark) 0.21f else 0.10f
+        val highRatio = if (useDark) 0.24f else 0.13f
+        val highestRatio = if (useDark) 0.28f else 0.16f
+        copy(
+            background = blendColor(background, tint, bgRatio),
+            surface = blendColor(surface, tint, bgRatio),
+            surfaceDim = blendColor(surfaceDim, tint, if (useDark) 0.14f else 0.10f),
+            surfaceBright = blendColor(surfaceBright, tint, if (useDark) 0.22f else 0.04f),
+            surfaceContainerLowest = blendColor(surfaceContainerLowest, tint, if (useDark) 0.12f else 0.02f),
+            surfaceContainerLow = blendColor(surfaceContainerLow, tint, lowRatio),
+            surfaceContainer = blendColor(surfaceContainer, tint, midRatio),
+            surfaceContainerHigh = blendColor(surfaceContainerHigh, tint, highRatio),
+            surfaceContainerHighest = blendColor(surfaceContainerHighest, tint, highestRatio),
+            surfaceVariant = blendColor(surfaceVariant, tint, if (useDark) 0.24f else 0.14f),
+            secondaryContainer = blendColor(secondaryContainer, primaryContainer, if (useDark) 0.30f else 0.35f),
+            outlineVariant = blendColor(outlineVariant, primary, if (useDark) 0.18f else 0.20f)
+        )
+    }
+
+    PaletteStyle.SOFT -> {
+        val softPrimary = primary.scaleSaturation(0.45f)
+        val softPrimaryContainer = primaryContainer.scaleSaturation(0.42f)
+        val softSecondary = secondary.scaleSaturation(0.45f)
+        val softSecondaryContainer = secondaryContainer.scaleSaturation(0.42f)
+        val softTertiary = tertiary.scaleSaturation(0.42f)
+        val softTertiaryContainer = tertiaryContainer.scaleSaturation(0.40f)
+        copy(
+            primary = softPrimary,
+            onPrimary = contrastingContentColor(softPrimary, Color(0xFF141615), Color.White),
+            primaryContainer = softPrimaryContainer,
+            onPrimaryContainer = contrastingContentColor(softPrimaryContainer, Color(0xFF141615), Color(0xFFECEEEF)),
+            secondary = softSecondary,
+            onSecondary = contrastingContentColor(softSecondary, Color(0xFF141615), Color.White),
+            secondaryContainer = softSecondaryContainer,
+            onSecondaryContainer = contrastingContentColor(softSecondaryContainer, Color(0xFF141615), Color(0xFFECEEEF)),
+            tertiary = softTertiary,
+            onTertiary = contrastingContentColor(softTertiary, Color(0xFF141615), Color.White),
+            tertiaryContainer = softTertiaryContainer,
+            onTertiaryContainer = contrastingContentColor(softTertiaryContainer, Color(0xFF141615), Color(0xFFECEEEF)),
+            background = background.scaleSaturation(0.32f),
+            surface = surface.scaleSaturation(0.32f),
+            surfaceDim = surfaceDim.scaleSaturation(0.32f),
+            surfaceBright = surfaceBright.scaleSaturation(0.32f),
+            surfaceContainerLowest = surfaceContainerLowest.scaleSaturation(0.32f),
+            surfaceContainerLow = surfaceContainerLow.scaleSaturation(0.32f),
+            surfaceContainer = surfaceContainer.scaleSaturation(0.32f),
+            surfaceContainerHigh = surfaceContainerHigh.scaleSaturation(0.32f),
+            surfaceContainerHighest = surfaceContainerHighest.scaleSaturation(0.32f),
+            surfaceVariant = surfaceVariant.scaleSaturation(0.32f),
+            outline = outline.scaleSaturation(0.35f),
+            outlineVariant = outlineVariant.scaleSaturation(0.35f)
+        )
+    }
+
+    PaletteStyle.MONOCHROME -> {
+        val monoPrimary = if (useDark) Color(0xFFE6E6E6) else Color(0xFF242424)
+        val monoPrimaryContainer = primaryContainer.toGrayscale()
+        val monoSecondary = secondary.toGrayscale()
+        val monoSecondaryContainer = secondaryContainer.toGrayscale()
+        val monoTertiary = tertiary.toGrayscale()
+        val monoTertiaryContainer = tertiaryContainer.toGrayscale()
+        copy(
+            primary = monoPrimary,
+            onPrimary = contrastingContentColor(monoPrimary, Color(0xFF111111), Color.White),
+            primaryContainer = monoPrimaryContainer,
+            onPrimaryContainer = contrastingContentColor(monoPrimaryContainer, Color(0xFF111111), Color(0xFFF0F0F0)),
+            inversePrimary = inversePrimary.toGrayscale(),
+            secondary = monoSecondary,
+            onSecondary = contrastingContentColor(monoSecondary, Color(0xFF111111), Color.White),
+            secondaryContainer = monoSecondaryContainer,
+            onSecondaryContainer = contrastingContentColor(monoSecondaryContainer, Color(0xFF111111), Color(0xFFF0F0F0)),
+            tertiary = monoTertiary,
+            onTertiary = contrastingContentColor(monoTertiary, Color(0xFF111111), Color.White),
+            tertiaryContainer = monoTertiaryContainer,
+            onTertiaryContainer = contrastingContentColor(monoTertiaryContainer, Color(0xFF111111), Color(0xFFF0F0F0)),
+            background = background.toGrayscale(),
+            onBackground = onBackground.toGrayscale(),
+            surface = surface.toGrayscale(),
+            onSurface = onSurface.toGrayscale(),
+            surfaceVariant = surfaceVariant.toGrayscale(),
+            onSurfaceVariant = onSurfaceVariant.toGrayscale(),
+            surfaceTint = monoPrimary,
+            inverseSurface = inverseSurface.toGrayscale(),
+            inverseOnSurface = inverseOnSurface.toGrayscale(),
+            surfaceDim = surfaceDim.toGrayscale(),
+            surfaceBright = surfaceBright.toGrayscale(),
+            surfaceContainerLowest = surfaceContainerLowest.toGrayscale(),
+            surfaceContainerLow = surfaceContainerLow.toGrayscale(),
+            surfaceContainer = surfaceContainer.toGrayscale(),
+            surfaceContainerHigh = surfaceContainerHigh.toGrayscale(),
+            surfaceContainerHighest = surfaceContainerHighest.toGrayscale(),
+            outline = outline.toGrayscale(),
+            outlineVariant = outlineVariant.toGrayscale()
+        )
     }
 }
 

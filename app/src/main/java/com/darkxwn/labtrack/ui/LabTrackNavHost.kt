@@ -129,6 +129,7 @@ import com.darkxwn.labtrack.ui.screens.InterfaceSettingsScreen
 import com.darkxwn.labtrack.ui.screens.NotificationRulesScreen
 import com.darkxwn.labtrack.ui.screens.ScheduleSettingsScreen
 import com.darkxwn.labtrack.ui.screens.SettingsScreen
+import com.darkxwn.labtrack.ui.screens.TeachersSettingsScreen
 import com.darkxwn.labtrack.ui.screens.ThemeSettingsScreen
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -166,6 +167,7 @@ private object SettingsRoutes {
     const val THEME = "settings/theme"
     const val INTERFACE = "settings/interface"
     const val SCHEDULE = "settings/schedule"
+    const val TEACHERS = "settings/teachers"
     const val NOTIFICATION_RULES = "settings/notification_rules"
     const val DISCLAIMER = "settings/disclaimer"
     const val ABOUT = "settings/about"
@@ -264,6 +266,7 @@ fun LabTrackAppScreen(
                     event.summary.importedWorksCount
                 )
                 UiFeedbackEvent.ImportError -> context.getString(R.string.snackbar_import_error)
+                UiFeedbackEvent.NewSemesterResetSuccess -> context.getString(R.string.snackbar_new_semester_reset_success)
             }
             snackbarHostState.showSnackbar(message)
         }
@@ -375,6 +378,7 @@ fun LabTrackAppScreen(
                                     onOpenThemeSettings = { navController.navigate(SettingsRoutes.THEME) },
                                     onOpenInterfaceSettings = { navController.navigate(SettingsRoutes.INTERFACE) },
                                     onOpenScheduleSettings = { navController.navigate(SettingsRoutes.SCHEDULE) },
+                                    onOpenTeachersSettings = { navController.navigate(SettingsRoutes.TEACHERS) },
                                     onRequestNotificationPermission = requestNotifications,
                                     onOpenExactAlarmSettings = openExactAlarmSettings,
                                     onOpenNotificationRules = { navController.navigate(SettingsRoutes.NOTIFICATION_RULES) },
@@ -393,6 +397,7 @@ fun LabTrackAppScreen(
                                         }
                                     },
                                     onDismissImportDialog = { pendingImportJson = null },
+                                    onNewSemesterReset = { viewModel.performNewSemesterReset() },
                                     onOpenDisclaimer = { navController.navigate(SettingsRoutes.DISCLAIMER) },
                                     onOpenAbout = { navController.navigate(SettingsRoutes.ABOUT) },
                                     bottomBarClearance = floatingClearance
@@ -405,6 +410,7 @@ fun LabTrackAppScreen(
                                     onThemeModeChange = { viewModel.setThemeMode(it) },
                                     onPureBlackChange = { viewModel.setPureBlack(it) },
                                     onUseDynamicColorChange = { viewModel.setUseDynamicColor(it) },
+                                    onSelectWallpaperSeedColor = { viewModel.selectWallpaperSeedColor() },
                                     onSelectAccentColor = { viewModel.selectAccentColor(it) },
                                     onAddCustomAccentColor = { viewModel.addCustomAccentColor(it) },
                                     onRemoveCustomAccentColor = { viewModel.removeCustomAccentColor(it) },
@@ -440,6 +446,18 @@ fun LabTrackAppScreen(
                                     onCurrentWeekParityChange = { viewModel.setCurrentWeekParity(it) },
                                     onClassScheduleEnabledChange = { viewModel.setClassScheduleEnabled(it) },
                                     onUpdateClassPairTime = { viewModel.updateClassPairTime(it) },
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(SettingsRoutes.TEACHERS) {
+                                TeachersSettingsScreen(
+                                    teachers = settings.teachers,
+                                    disciplines = uiState.disciplines,
+                                    liquidGlassLevel = settings.liquidGlassLevel,
+                                    onAddTeacher = { viewModel.addTeacher(it) },
+                                    onRenameTeacher = { oldName, newName -> viewModel.renameTeacher(oldName, newName) },
+                                    onRemoveTeacher = { viewModel.removeTeacher(it) },
                                     onNavigateBack = { navController.popBackStack() }
                                 )
                             }
@@ -498,6 +516,7 @@ fun LabTrackAppScreen(
                                     progressBarMode = settings.disciplineProgressBarMode,
                                     classScheduleEnabled = settings.classScheduleEnabled,
                                     classPairTimes = settings.classPairTimes,
+                                    savedTeachers = settings.teachers,
                                     onEditClick = { navController.navigate(EditorRoute.create(disciplineId)) },
                                     onUpdateDisciplineMeta = { updated -> viewModel.saveDiscipline(updated, null) },
                                     onWorkStatusChange = { workId, status -> viewModel.setWorkStatus(workId, status) },
@@ -528,6 +547,7 @@ fun LabTrackAppScreen(
                                     liquidGlassLevel = settings.liquidGlassLevel,
                                     classScheduleEnabled = settings.classScheduleEnabled,
                                     classPairTimes = settings.classPairTimes,
+                                    savedTeachers = settings.teachers,
                                     loadDiscipline = { id -> viewModel.loadDiscipline(id) },
                                     onSave = { discipline, initialWorks ->
                                         viewModel.saveDiscipline(discipline, initialWorks) {

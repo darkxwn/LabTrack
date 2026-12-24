@@ -123,6 +123,12 @@
     <string name="settings_current_week">Current week</string>
     <string name="settings_interface">Interface</string>
     <string name="settings_schedule">Schedule</string>
+    <string name="settings_teachers">Instructors</string>
+    <string name="teachers_add_button">Add instructor</string>
+    <string name="teachers_empty_title">No instructors yet</string>
+    <string name="teachers_empty_subtitle">Add instructors here or inside a subject to quickly pick them later.</string>
+    <string name="teachers_add_dialog_title">Add instructor</string>
+    <string name="teachers_edit_dialog_title">Edit instructor</string>
     <string name="interface_section_home_progress">Home progress widget</string>
     <string name="interface_section_discipline_bar">Subject progress bar</string>
     <string name="interface_preview_sample_subject">Sample subject</string>
@@ -149,6 +155,7 @@
     <string name="theme_color_source_label">Color source</string>
     <string name="theme_color_source_wallpaper">Wallpaper</string>
     <string name="theme_color_source_custom">Custom</string>
+    <string name="theme_wallpaper_seed_cd">Wallpaper color</string>
     <string name="theme_palette_style_label">Palette style</string>
     <string name="palette_style_vibrant">Vibrant</string>
     <string name="palette_style_tinted">Tinted</string>
@@ -243,6 +250,21 @@
     <string name="snackbar_export_error">Failed to save backup</string>
     <string name="snackbar_import_success">Imported: %1$d subjects, %2$d works</string>
     <string name="snackbar_import_error">Invalid backup file</string>
+    <string name="settings_new_semester_title">New semester</string>
+    <string name="settings_new_semester_desc">Full reset of subjects, works, and instructors</string>
+    <string name="new_semester_step1_title">New semester reset</string>
+    <string name="new_semester_step1_subtitle">The following data will be permanently deleted (theme, language, and timetable settings stay):</string>
+    <string name="new_semester_item_disciplines">All subjects and their schedules</string>
+    <string name="new_semester_item_works">All works and submission statuses</string>
+    <string name="new_semester_item_teachers">Saved instructors list</string>
+    <string name="new_semester_backup_warning">Data cannot be restored without a previously exported backup file.</string>
+    <string name="new_semester_step1_confirm">Continue</string>
+    <string name="new_semester_step2_title">Confirm reset</string>
+    <string name="new_semester_step2_body">Type \"%1$s\" below to start a new semester and erase all data.</string>
+    <string name="new_semester_confirm_word">Reset</string>
+    <string name="new_semester_back">Back</string>
+    <string name="new_semester_step2_confirm">Erase all</string>
+    <string name="snackbar_new_semester_reset_success">Semester data cleared</string>
 
     <!-- Other / Disclaimer / About -->
     <string name="settings_section_other">Other</string>

@@ -328,7 +328,8 @@ fun DisciplineCard(
                 }
             }
 
-            val showCourseworkOnBar = courseworkDisplayMode == CourseworkDisplayMode.PROGRESS_BAR && courseworkWorks.isNotEmpty()
+            val useSharedBarContainer = courseworkDisplayMode == CourseworkDisplayMode.PROGRESS_BAR
+            val showCourseworkOnBar = useSharedBarContainer && courseworkWorks.isNotEmpty()
             val showCourseworkChip = courseworkDisplayMode == CourseworkDisplayMode.CHIP && courseworkWorks.isNotEmpty()
             val barTrackColor = if (isDone) {
                 submittedColors.first.copy(alpha = 0.2f)
@@ -342,13 +343,13 @@ fun DisciplineCard(
             }
 
             if (regularWorks.isNotEmpty() || courseworkWorks.isEmpty() || showCourseworkOnBar) {
-                if (showCourseworkOnBar) {
+                if (useSharedBarContainer) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (regularWorks.isNotEmpty()) {
+                        if (regularWorks.isNotEmpty() || courseworkWorks.isEmpty()) {
                             Surface(
                                 shape = RoundedCornerShape(100.dp),
                                 color = barContainerTint,
@@ -367,28 +368,30 @@ fun DisciplineCard(
                                 )
                             }
                         }
-                        Surface(
-                            shape = RoundedCornerShape(100.dp),
-                            color = barContainerTint
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                        if (showCourseworkOnBar) {
+                            Surface(
+                                shape = RoundedCornerShape(100.dp),
+                                color = barContainerTint
                             ) {
-                                courseworkWorks.forEach { cw ->
-                                    val cwSegColor = when (cw.status) {
-                                        WorkStatus.SUBMITTED -> primaryBarColor
-                                        WorkStatus.READY_TO_DEFEND -> readyColors.first
-                                        WorkStatus.NOT_SUBMITTED -> barTrackColor
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    courseworkWorks.forEach { cw ->
+                                        val cwSegColor = when (cw.status) {
+                                            WorkStatus.SUBMITTED -> primaryBarColor
+                                            WorkStatus.READY_TO_DEFEND -> readyColors.first
+                                            WorkStatus.NOT_SUBMITTED -> barTrackColor
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .width(26.dp)
+                                                .height(8.dp)
+                                                .clip(RoundedCornerShape(100.dp))
+                                                .background(cwSegColor)
+                                        )
                                     }
-                                    Box(
-                                        modifier = Modifier
-                                            .width(26.dp)
-                                            .height(8.dp)
-                                            .clip(RoundedCornerShape(100.dp))
-                                            .background(cwSegColor)
-                                    )
                                 }
                             }
                         }

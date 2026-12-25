@@ -122,9 +122,11 @@
     <string name="language_en">English</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_screen_title">Theme</string>
-    <string name="settings_progress_defense_mode">Place \"Ready to defend\"</string>
+    <string name="settings_progress_defense_mode">\"Ready to defend\" on ring</string>
     <string name="progress_mode_ring">Color segment on progress ring</string>
     <string name="progress_mode_ring_short">On ring</string>
+    <string name="progress_mode_ring_show">Show</string>
+    <string name="progress_mode_ring_hide">Hide</string>
     <string name="progress_mode_chip">Separate bar below widget</string>
     <string name="progress_mode_chip_short">Separately</string>
     <string name="settings_current_week">Current week</string>
@@ -139,11 +141,12 @@
     <string name="teachers_empty_subtitle">Add instructors here or inside a subject to quickly pick them later.</string>
     <string name="teachers_add_dialog_title">Add instructor</string>
     <string name="teachers_edit_dialog_title">Edit instructor</string>
-    <string name="interface_section_home_progress">Home progress widget</string>
+    <string name="interface_section_home_progress">Progress widget</string>
     <string name="interface_section_discipline_bar">Subject progress bar</string>
     <string name="interface_section_discipline_card">Subject card</string>
     <string name="interface_bar_mode_label">Progress bar style</string>
     <string name="interface_coursework_mode_label">Coursework status</string>
+    <string name="interface_show_schedule_label">Show class schedule</string>
     <string name="coursework_mode_none">Hidden</string>
     <string name="coursework_mode_chip">Capsule</string>
     <string name="coursework_mode_bar">On bar</string>

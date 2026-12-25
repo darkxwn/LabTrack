@@ -62,6 +62,7 @@ class SettingsRepository(private val context: Context) {
         val PROGRESS_DEFENSE_DISPLAY_MODE = stringPreferencesKey("progress_defense_display_mode")
         val DISCIPLINE_PROGRESS_BAR_MODE = stringPreferencesKey("discipline_progress_bar_mode")
         val COURSEWORK_DISPLAY_MODE = stringPreferencesKey("coursework_display_mode")
+        val SHOW_SCHEDULE_ON_CARD = booleanPreferencesKey("show_schedule_on_card")
         val WEEK_PARITY_ANCHOR = stringPreferencesKey("week_parity_anchor")
         val WEEK_PARITY_ANCHOR_EPOCH_DAY = longPreferencesKey("week_parity_anchor_epoch_day")
         val CLASS_SCHEDULE_ENABLED = booleanPreferencesKey("class_schedule_enabled")
@@ -122,6 +123,7 @@ class SettingsRepository(private val context: Context) {
             progressDefenseDisplayMode = ProgressDefenseDisplayMode.fromRaw(prefs[Keys.PROGRESS_DEFENSE_DISPLAY_MODE]),
             disciplineProgressBarMode = DisciplineProgressBarMode.fromRaw(prefs[Keys.DISCIPLINE_PROGRESS_BAR_MODE]),
             courseworkDisplayMode = CourseworkDisplayMode.fromRaw(prefs[Keys.COURSEWORK_DISPLAY_MODE]),
+            showScheduleOnCard = prefs[Keys.SHOW_SCHEDULE_ON_CARD] ?: true,
             weekParityAnchor = WeekParity.binaryFromRaw(prefs[Keys.WEEK_PARITY_ANCHOR]),
             weekParityAnchorEpochDay = prefs[Keys.WEEK_PARITY_ANCHOR_EPOCH_DAY] ?: 0L,
             classScheduleEnabled = prefs[Keys.CLASS_SCHEDULE_ENABLED] ?: false,
@@ -291,6 +293,12 @@ class SettingsRepository(private val context: Context) {
     suspend fun setCourseworkDisplayMode(mode: CourseworkDisplayMode) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.COURSEWORK_DISPLAY_MODE] = mode.name
+        }
+    }
+
+    suspend fun setShowScheduleOnCard(show: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.SHOW_SCHEDULE_ON_CARD] = show
         }
     }
 
@@ -489,6 +497,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.PROGRESS_DEFENSE_DISPLAY_MODE] = imported.progressDefenseDisplayMode.name
             prefs[Keys.DISCIPLINE_PROGRESS_BAR_MODE] = imported.disciplineProgressBarMode.name
             prefs[Keys.COURSEWORK_DISPLAY_MODE] = imported.courseworkDisplayMode.name
+            prefs[Keys.SHOW_SCHEDULE_ON_CARD] = imported.showScheduleOnCard
             prefs[Keys.WEEK_PARITY_ANCHOR] = if (imported.weekParityAnchor == WeekParity.LOWER) {
                 WeekParity.LOWER.name
             } else {

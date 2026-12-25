@@ -430,16 +430,12 @@ fun LabTrackAppScreen(
                             }
 
                             composable(SettingsRoutes.INTERFACE) {
-                                val sampleDiscipline = uiState.disciplines.firstOrNull { !it.isAllDone }
-                                    ?: uiState.disciplines.firstOrNull()
                                 InterfaceSettingsScreen(
                                     settings = settings,
-                                    stats = uiState.progressStats,
-                                    disciplineCount = uiState.disciplines.size,
-                                    sampleDiscipline = sampleDiscipline,
                                     onProgressDefenseModeChange = { viewModel.setProgressDefenseDisplayMode(it) },
                                     onDisciplineProgressBarModeChange = { viewModel.setDisciplineProgressBarMode(it) },
                                     onCourseworkDisplayModeChange = { viewModel.setCourseworkDisplayMode(it) },
+                                    onShowScheduleOnCardChange = { viewModel.setShowScheduleOnCard(it) },
                                     onNavigateBack = { navController.popBackStack() }
                                 )
                             }

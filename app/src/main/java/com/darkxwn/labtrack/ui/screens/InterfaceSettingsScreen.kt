@@ -1,19 +1,26 @@
 package com.darkxwn.labtrack.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.darkxwn.labtrack.R
@@ -36,33 +43,36 @@ import com.darkxwn.labtrack.ui.components.OverallProgressWidgetCard
 @Composable
 fun InterfaceSettingsScreen(
     settings: AppSettings,
-    stats: ProgressStats,
-    disciplineCount: Int,
-    sampleDiscipline: DisciplineWithWorks? = null,
     onProgressDefenseModeChange: (ProgressDefenseDisplayMode) -> Unit,
     onDisciplineProgressBarModeChange: (DisciplineProgressBarMode) -> Unit,
     onCourseworkDisplayModeChange: (CourseworkDisplayMode) -> Unit,
+    onShowScheduleOnCardChange: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Use real stats when available; otherwise show a realistic sample so the preview is always meaningful.
-    val previewStats = if (stats.total > 0) stats else ProgressStats(
-        total = 10,
-        submitted = 5,
-        readyToDefend = 2,
-        notSubmitted = 3,
-        courseworkTotal = 1,
-        labTotal = 6,
-        practiceTotal = 2,
-        otherTotal = 1
-    )
-    val previewDisciplineCount = if (stats.total > 0) disciplineCount else 3
+    // Always use consistent sample data for live previews so every setting change is clearly visible.
+    val previewStats = remember {
+        ProgressStats(
+            total = 24,
+            submitted = 13,
+            readyToDefend = 4,
+            notSubmitted = 7,
+            courseworkTotal = 2,
+            courseworkSubmitted = 1,
+            labTotal = 14,
+            labSubmitted = 8,
+            practiceTotal = 6,
+            practiceSubmitted = 3,
+            otherTotal = 2,
+            otherSubmitted = 1
+        )
+    }
 
     val sampleTitle = stringResource(R.string.interface_preview_sample_subject)
     val sampleTeachers = stringResource(R.string.interface_preview_sample_teachers)
     val courseworkTitle = stringResource(R.string.work_prefix_coursework)
-    val previewCardItem = remember(sampleDiscipline, sampleTitle, sampleTeachers, courseworkTitle) {
-        sampleDiscipline ?: DisciplineWithWorks(
+    val previewCardItem = remember(sampleTitle, sampleTeachers, courseworkTitle) {
+        DisciplineWithWorks(
             discipline = Discipline(
                 id = -1L,
                 name = sampleTitle,
@@ -91,7 +101,7 @@ fun InterfaceSettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Home progress widget: title -> live preview -> parameters card
+            // 1. Progress widget: title -> live sample preview -> parameters card
             Text(
                 text = stringResource(R.string.interface_section_home_progress),
                 style = MaterialTheme.typography.titleSmall,
@@ -101,7 +111,7 @@ fun InterfaceSettingsScreen(
 
             OverallProgressWidgetCard(
                 stats = previewStats,
-                disciplineCount = previewDisciplineCount,
+                disciplineCount = 4,
                 displayMode = settings.progressDefenseDisplayMode
             )
 
@@ -122,8 +132,8 @@ fun InterfaceSettingsScreen(
                     )
                     LabTrackSegmentedControl(
                         options = listOf(
-                            ProgressDefenseDisplayMode.RING_SEGMENT to stringResource(R.string.progress_mode_ring_short),
-                            ProgressDefenseDisplayMode.BOTTOM_CHIP to stringResource(R.string.progress_mode_chip_short)
+                            ProgressDefenseDisplayMode.RING_SEGMENT to stringResource(R.string.progress_mode_ring_show),
+                            ProgressDefenseDisplayMode.BOTTOM_CHIP to stringResource(R.string.progress_mode_ring_hide)
                         ),
                         selected = settings.progressDefenseDisplayMode,
                         onSelect = onProgressDefenseModeChange
@@ -131,7 +141,7 @@ fun InterfaceSettingsScreen(
                 }
             }
 
-            // 2. Discipline card: title -> live real DisciplineCard preview -> parameters card
+            // 2. Discipline card: title -> live sample DisciplineCard preview -> parameters card
             Text(
                 text = stringResource(R.string.interface_section_discipline_card),
                 style = MaterialTheme.typography.titleSmall,
@@ -144,6 +154,7 @@ fun InterfaceSettingsScreen(
                 language = settings.language,
                 progressBarMode = settings.disciplineProgressBarMode,
                 courseworkDisplayMode = settings.courseworkDisplayMode,
+                showScheduleOnCard = settings.showScheduleOnCard,
                 classScheduleEnabled = settings.classScheduleEnabled,
                 classPairTimes = settings.classPairTimes,
                 onClick = {}
@@ -193,6 +204,31 @@ fun InterfaceSettingsScreen(
                             ),
                             selected = settings.courseworkDisplayMode,
                             onSelect = onCourseworkDisplayModeChange
+                        )
+                    }
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Switch) { onShowScheduleOnCardChange(!settings.showScheduleOnCard) }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.interface_show_schedule_label),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Switch(
+                            checked = settings.showScheduleOnCard,
+                            onCheckedChange = onShowScheduleOnCardChange
                         )
                     }
                 }

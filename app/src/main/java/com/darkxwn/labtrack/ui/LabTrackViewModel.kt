@@ -219,6 +219,10 @@ class LabTrackViewModel(
         viewModelScope.launch { settingsRepository.setCourseworkDisplayMode(mode) }
     }
 
+    fun setShowScheduleOnCard(show: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowScheduleOnCard(show) }
+    }
+
     fun setCurrentWeekParity(parity: WeekParity) {
         viewModelScope.launch {
             val anchorMonday = WeekParityCalculator.mondayOf(LocalDate.now()).toEpochDay()

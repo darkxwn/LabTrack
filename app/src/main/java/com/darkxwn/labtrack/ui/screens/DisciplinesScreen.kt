@@ -174,6 +174,7 @@ fun DisciplinesScreen(
                         language = settings.language,
                         progressBarMode = settings.disciplineProgressBarMode,
                         courseworkDisplayMode = settings.courseworkDisplayMode,
+                        showScheduleOnCard = settings.showScheduleOnCard,
                         classScheduleEnabled = settings.classScheduleEnabled,
                         classPairTimes = settings.classPairTimes,
                         onClick = { onDisciplineClick(item.discipline.id) }
@@ -227,6 +228,7 @@ fun DisciplinesScreen(
                             language = settings.language,
                             progressBarMode = settings.disciplineProgressBarMode,
                             courseworkDisplayMode = settings.courseworkDisplayMode,
+                            showScheduleOnCard = settings.showScheduleOnCard,
                             classScheduleEnabled = settings.classScheduleEnabled,
                             classPairTimes = settings.classPairTimes,
                             onClick = { onDisciplineClick(item.discipline.id) }
@@ -244,6 +246,7 @@ fun DisciplineCard(
     language: AppLanguage,
     progressBarMode: DisciplineProgressBarMode,
     courseworkDisplayMode: CourseworkDisplayMode = CourseworkDisplayMode.CHIP,
+    showScheduleOnCard: Boolean = true,
     classScheduleEnabled: Boolean,
     classPairTimes: List<PairTimeSlot>,
     onClick: () -> Unit,
@@ -410,26 +413,22 @@ fun DisciplineCard(
                 }
             }
 
-            // Single bottom row: schedule (pair number only, no time) + ready-to-defend + coursework chip
-            if (discipline.schedule.isNotEmpty() || barReady > 0 || showCourseworkChip) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    discipline.schedule.forEach { slot ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isDone) {
-                                submittedColors.first.copy(alpha = 0.14f)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            }
-                        ) {
+            val hasSchedule = showScheduleOnCard && discipline.schedule.isNotEmpty()
+            val hasReady = barReady > 0
+            val hasAllThree = hasSchedule && hasReady && showCourseworkChip
+
+            if (hasAllThree) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Schedule shown on top line WITHOUT capsules when all 3 items are active
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        discipline.schedule.forEach { slot ->
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -437,7 +436,7 @@ fun DisciplineCard(
                                     imageVector = Icons.Rounded.Schedule,
                                     contentDescription = null,
                                     tint = subtextColor,
-                                    modifier = Modifier.size(12.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                                 Text(
                                     text = scheduleSlotText(
@@ -457,7 +456,115 @@ fun DisciplineCard(
                         }
                     }
 
-                    if (barReady > 0) {
+                    // Ready-to-defend and coursework capsules on the row underneath
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = readyColors.second
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_day_ready_badge, barReady),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = readyColors.third,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        courseworkWorks.forEach { cw ->
+                            val cwColors = statusColors(cw.status)
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isDone) {
+                                    submittedColors.first.copy(alpha = 0.16f)
+                                } else {
+                                    cwColors.second
+                                },
+                                border = if (cw.status == WorkStatus.NOT_SUBMITTED && !isDone) {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                } else null
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Assignment,
+                                        contentDescription = null,
+                                        tint = cwColors.third,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        text = "${cw.title}: ${workStatusLabel(cw.status)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = cwColors.third,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (hasSchedule || hasReady || showCourseworkChip) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (hasSchedule) {
+                        discipline.schedule.forEach { slot ->
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isDone) {
+                                    submittedColors.first.copy(alpha = 0.14f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Schedule,
+                                        contentDescription = null,
+                                        tint = subtextColor,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Text(
+                                        text = scheduleSlotText(
+                                            slot = slot,
+                                            language = language,
+                                            classScheduleEnabled = classScheduleEnabled,
+                                            classPairTimes = classPairTimes,
+                                            fullDayName = false,
+                                            showPairTime = false
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = subtextColor,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (hasReady) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = readyColors.second

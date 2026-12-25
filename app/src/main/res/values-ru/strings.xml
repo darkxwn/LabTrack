@@ -122,9 +122,11 @@
     <string name="language_en">English</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_screen_title">Тема</string>
-    <string name="settings_progress_defense_mode">«К защите» располагать</string>
+    <string name="settings_progress_defense_mode">«К защите» на кольце</string>
     <string name="progress_mode_ring">Цветом на прогрессбаре</string>
     <string name="progress_mode_ring_short">На кольце</string>
+    <string name="progress_mode_ring_show">Показывать</string>
+    <string name="progress_mode_ring_hide">Скрыть</string>
     <string name="progress_mode_chip">Плашка снизу виджета</string>
     <string name="progress_mode_chip_short">Отдельно</string>
     <string name="settings_current_week">Текущая неделя</string>
@@ -139,11 +141,12 @@
     <string name="teachers_empty_subtitle">Добавьте преподавателей здесь или в карточке дисциплины для быстрого выбора.</string>
     <string name="teachers_add_dialog_title">Добавить преподавателя</string>
     <string name="teachers_edit_dialog_title">Редактировать преподавателя</string>
-    <string name="interface_section_home_progress">Виджет прогресса на Главной</string>
+    <string name="interface_section_home_progress">Виджет прогресса</string>
     <string name="interface_section_discipline_bar">Прогрессбар дисциплины</string>
     <string name="interface_section_discipline_card">Карточка дисциплины</string>
     <string name="interface_bar_mode_label">Вид прогрессбара</string>
     <string name="interface_coursework_mode_label">Статус курсовой</string>
+    <string name="interface_show_schedule_label">Показывать расписание</string>
     <string name="coursework_mode_none">Нет</string>
     <string name="coursework_mode_chip">Капсула</string>
     <string name="coursework_mode_bar">На шкале</string>

@@ -176,6 +176,7 @@ class LabTrackLogicAndBackupTest {
             progressDefenseDisplayMode = ProgressDefenseDisplayMode.BOTTOM_CHIP,
             disciplineProgressBarMode = DisciplineProgressBarMode.STATUS_GROUPS,
             courseworkDisplayMode = CourseworkDisplayMode.PROGRESS_BAR,
+            showScheduleOnCard = false,
             teachers = listOf("Dr. Smith", "Prof. Petrov"),
             notifyDaysBefore = 2,
             beforeDayNotifyHour = 19,
@@ -206,6 +207,7 @@ class LabTrackLogicAndBackupTest {
         assertEquals(ProgressDefenseDisplayMode.BOTTOM_CHIP, decoded.settings?.progressDefenseDisplayMode)
         assertEquals(DisciplineProgressBarMode.STATUS_GROUPS, decoded.settings?.disciplineProgressBarMode)
         assertEquals(CourseworkDisplayMode.PROGRESS_BAR, decoded.settings?.courseworkDisplayMode)
+        assertEquals(false, decoded.settings?.showScheduleOnCard)
         assertEquals(listOf("Dr. Smith", "Prof. Petrov"), decoded.settings?.teachers)
         assertEquals(2, decoded.settings?.notifyDaysBefore)
         assertEquals(19, decoded.settings?.beforeDayNotifyHour)
@@ -383,8 +385,12 @@ class LabTrackLogicAndBackupTest {
         )
         val stats = ProgressStats.fromWorks(works)
         assertEquals(2, stats.labTotal)
+        assertEquals(1, stats.labSubmitted)
         assertEquals(1, stats.courseworkTotal)
+        assertEquals(0, stats.courseworkSubmitted)
         assertEquals(1, stats.practiceTotal)
+        assertEquals(0, stats.practiceSubmitted)
         assertEquals(1, stats.otherTotal)
+        assertEquals(1, stats.otherSubmitted)
     }
 }

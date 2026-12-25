@@ -28,9 +28,13 @@ data class ProgressStats(
     val readyToDefend: Int,
     val notSubmitted: Int,
     val courseworkTotal: Int = 0,
+    val courseworkSubmitted: Int = 0,
     val labTotal: Int = 0,
+    val labSubmitted: Int = 0,
     val practiceTotal: Int = 0,
-    val otherTotal: Int = 0
+    val practiceSubmitted: Int = 0,
+    val otherTotal: Int = 0,
+    val otherSubmitted: Int = 0
 ) {
     val submittedFraction: Float
         get() = if (total == 0) 0f else (submitted.toFloat() / total.toFloat()).coerceIn(0f, 1f)
@@ -50,20 +54,37 @@ data class ProgressStats(
             var ready = 0
             var notSubmitted = 0
             var coursework = 0
+            var courseworkDone = 0
             var labs = 0
+            var labsDone = 0
             var practice = 0
+            var practiceDone = 0
             var other = 0
+            var otherDone = 0
             works.forEach { work ->
+                val isDone = work.status == WorkStatus.SUBMITTED
                 when (work.status) {
                     WorkStatus.SUBMITTED -> submitted++
                     WorkStatus.READY_TO_DEFEND -> ready++
                     WorkStatus.NOT_SUBMITTED -> notSubmitted++
                 }
                 when (work.type) {
-                    WorkType.COURSEWORK -> coursework++
-                    WorkType.LAB -> labs++
-                    WorkType.PRACTICE -> practice++
-                    WorkType.OTHER -> other++
+                    WorkType.COURSEWORK -> {
+                        coursework++
+                        if (isDone) courseworkDone++
+                    }
+                    WorkType.LAB -> {
+                        labs++
+                        if (isDone) labsDone++
+                    }
+                    WorkType.PRACTICE -> {
+                        practice++
+                        if (isDone) practiceDone++
+                    }
+                    WorkType.OTHER -> {
+                        other++
+                        if (isDone) otherDone++
+                    }
                 }
             }
             return ProgressStats(
@@ -72,9 +93,13 @@ data class ProgressStats(
                 readyToDefend = ready,
                 notSubmitted = notSubmitted,
                 courseworkTotal = coursework,
+                courseworkSubmitted = courseworkDone,
                 labTotal = labs,
+                labSubmitted = labsDone,
                 practiceTotal = practice,
-                otherTotal = other
+                practiceSubmitted = practiceDone,
+                otherTotal = other,
+                otherSubmitted = otherDone
             )
         }
 

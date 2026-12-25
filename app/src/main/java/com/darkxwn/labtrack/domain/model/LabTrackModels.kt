@@ -542,6 +542,7 @@ data class AppSettings(
     val progressDefenseDisplayMode: ProgressDefenseDisplayMode = ProgressDefenseDisplayMode.RING_SEGMENT,
     val disciplineProgressBarMode: DisciplineProgressBarMode = DisciplineProgressBarMode.PER_WORK,
     val courseworkDisplayMode: CourseworkDisplayMode = CourseworkDisplayMode.CHIP,
+    val showScheduleOnCard: Boolean = true,
     /** Parity of the anchor Monday's week (UPPER or LOWER). */
     val weekParityAnchor: WeekParity = WeekParity.UPPER,
     /** Epoch day of a Monday used as the parity anchor. 0 means derive from ISO week parity. */

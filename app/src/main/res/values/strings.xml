@@ -36,6 +36,11 @@
     <string name="work_type_practice_plural">Practices</string>
     <string name="work_type_other">Other</string>
 
+    <string name="category_courseworks">Coursework</string>
+    <string name="category_labs">Labs</string>
+    <string name="category_practices">Practices</string>
+    <string name="category_other">Other</string>
+
     <string name="work_prefix_lab">Lab</string>
     <string name="work_prefix_coursework">Coursework</string>
     <string name="work_prefix_practice">Practice</string>
@@ -138,6 +143,10 @@
     <string name="interface_section_discipline_bar">Subject progress bar</string>
     <string name="interface_section_discipline_card">Subject card</string>
     <string name="interface_bar_mode_label">Progress bar style</string>
+    <string name="interface_coursework_mode_label">Coursework status</string>
+    <string name="coursework_mode_none">Hidden</string>
+    <string name="coursework_mode_chip">Capsule</string>
+    <string name="coursework_mode_bar">On bar</string>
     <string name="interface_preview_sample_subject">Sample subject</string>
     <string name="interface_preview_sample_teachers">Smith John|Doe Jane</string>
     <string name="bar_mode_status_groups">By status</string>

@@ -98,6 +98,17 @@ enum class DisciplineProgressBarMode {
     }
 }
 
+enum class CourseworkDisplayMode {
+    NONE,
+    CHIP,
+    PROGRESS_BAR;
+
+    companion object {
+        fun fromRaw(raw: String?): CourseworkDisplayMode =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: CHIP
+    }
+}
+
 @Serializable
 data class ScheduleSlot(
     val id: String = UUID.randomUUID().toString(),
@@ -530,6 +541,7 @@ data class AppSettings(
     val includePreReleases: Boolean = false,
     val progressDefenseDisplayMode: ProgressDefenseDisplayMode = ProgressDefenseDisplayMode.RING_SEGMENT,
     val disciplineProgressBarMode: DisciplineProgressBarMode = DisciplineProgressBarMode.PER_WORK,
+    val courseworkDisplayMode: CourseworkDisplayMode = CourseworkDisplayMode.CHIP,
     /** Parity of the anchor Monday's week (UPPER or LOWER). */
     val weekParityAnchor: WeekParity = WeekParity.UPPER,
     /** Epoch day of a Monday used as the parity anchor. 0 means derive from ISO week parity. */

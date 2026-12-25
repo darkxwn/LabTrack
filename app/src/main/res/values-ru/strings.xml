@@ -36,6 +36,11 @@
     <string name="work_type_practice_plural">Практ.</string>
     <string name="work_type_other">Другое</string>
 
+    <string name="category_courseworks">Курсовые</string>
+    <string name="category_labs">Лабораторные</string>
+    <string name="category_practices">Практические</string>
+    <string name="category_other">Другие</string>
+
     <string name="work_prefix_lab">ЛР</string>
     <string name="work_prefix_coursework">Курсовая</string>
     <string name="work_prefix_practice">ПР</string>
@@ -138,6 +143,10 @@
     <string name="interface_section_discipline_bar">Прогрессбар дисциплины</string>
     <string name="interface_section_discipline_card">Карточка дисциплины</string>
     <string name="interface_bar_mode_label">Вид прогрессбара</string>
+    <string name="interface_coursework_mode_label">Статус курсовой</string>
+    <string name="coursework_mode_none">Нет</string>
+    <string name="coursework_mode_chip">Капсула</string>
+    <string name="coursework_mode_bar">На шкале</string>
     <string name="interface_preview_sample_subject">Пример дисциплины</string>
     <string name="interface_preview_sample_teachers">Иванов Иван Иванович|Петров Пётр Петрович</string>
     <string name="bar_mode_status_groups">По статусам</string>

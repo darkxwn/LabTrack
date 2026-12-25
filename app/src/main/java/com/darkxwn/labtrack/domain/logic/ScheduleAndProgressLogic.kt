@@ -9,6 +9,7 @@ import com.darkxwn.labtrack.domain.model.ScheduleSlot
 import com.darkxwn.labtrack.domain.model.WeekParity
 import com.darkxwn.labtrack.domain.model.WorkItem
 import com.darkxwn.labtrack.domain.model.WorkStatus
+import com.darkxwn.labtrack.domain.model.WorkType
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -25,7 +26,11 @@ data class ProgressStats(
     val total: Int,
     val submitted: Int,
     val readyToDefend: Int,
-    val notSubmitted: Int
+    val notSubmitted: Int,
+    val courseworkTotal: Int = 0,
+    val labTotal: Int = 0,
+    val practiceTotal: Int = 0,
+    val otherTotal: Int = 0
 ) {
     val submittedFraction: Float
         get() = if (total == 0) 0f else (submitted.toFloat() / total.toFloat()).coerceIn(0f, 1f)
@@ -44,18 +49,32 @@ data class ProgressStats(
             var submitted = 0
             var ready = 0
             var notSubmitted = 0
+            var coursework = 0
+            var labs = 0
+            var practice = 0
+            var other = 0
             works.forEach { work ->
                 when (work.status) {
                     WorkStatus.SUBMITTED -> submitted++
                     WorkStatus.READY_TO_DEFEND -> ready++
                     WorkStatus.NOT_SUBMITTED -> notSubmitted++
                 }
+                when (work.type) {
+                    WorkType.COURSEWORK -> coursework++
+                    WorkType.LAB -> labs++
+                    WorkType.PRACTICE -> practice++
+                    WorkType.OTHER -> other++
+                }
             }
             return ProgressStats(
                 total = works.size,
                 submitted = submitted,
                 readyToDefend = ready,
-                notSubmitted = notSubmitted
+                notSubmitted = notSubmitted,
+                courseworkTotal = coursework,
+                labTotal = labs,
+                practiceTotal = practice,
+                otherTotal = other
             )
         }
 

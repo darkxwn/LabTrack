@@ -2,6 +2,7 @@ package com.darkxwn.labtrack.domain.logic
 
 import com.darkxwn.labtrack.domain.backup.BackupSerializer
 import com.darkxwn.labtrack.domain.model.AppSettings
+import com.darkxwn.labtrack.domain.model.CourseworkDisplayMode
 import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineTeachersCodec
@@ -174,6 +175,7 @@ class LabTrackLogicAndBackupTest {
             useWallpaperSeedColor = true,
             progressDefenseDisplayMode = ProgressDefenseDisplayMode.BOTTOM_CHIP,
             disciplineProgressBarMode = DisciplineProgressBarMode.STATUS_GROUPS,
+            courseworkDisplayMode = CourseworkDisplayMode.PROGRESS_BAR,
             teachers = listOf("Dr. Smith", "Prof. Petrov"),
             notifyDaysBefore = 2,
             beforeDayNotifyHour = 19,
@@ -203,6 +205,7 @@ class LabTrackLogicAndBackupTest {
         assertEquals(true, decoded.settings?.useWallpaperSeedColor)
         assertEquals(ProgressDefenseDisplayMode.BOTTOM_CHIP, decoded.settings?.progressDefenseDisplayMode)
         assertEquals(DisciplineProgressBarMode.STATUS_GROUPS, decoded.settings?.disciplineProgressBarMode)
+        assertEquals(CourseworkDisplayMode.PROGRESS_BAR, decoded.settings?.courseworkDisplayMode)
         assertEquals(listOf("Dr. Smith", "Prof. Petrov"), decoded.settings?.teachers)
         assertEquals(2, decoded.settings?.notifyDaysBefore)
         assertEquals(19, decoded.settings?.beforeDayNotifyHour)
@@ -367,5 +370,21 @@ class LabTrackLogicAndBackupTest {
             listOf(NotifyTime(9, 0), NotifyTime(12, 0), NotifyTime(15, 0), NotifyTime(18, 0)),
             com.darkxwn.labtrack.domain.model.NotifyTimeDefaults.DEFAULT_MANUAL_TIMES
         )
+    }
+
+    @Test
+    fun progressStatsCountsCategoriesCorrectly() {
+        val works = listOf(
+            WorkItem(id = 1, type = WorkType.LAB, title = "L1", status = WorkStatus.SUBMITTED),
+            WorkItem(id = 2, type = WorkType.LAB, title = "L2", status = WorkStatus.NOT_SUBMITTED),
+            WorkItem(id = 3, type = WorkType.COURSEWORK, title = "CW", status = WorkStatus.NOT_SUBMITTED),
+            WorkItem(id = 4, type = WorkType.PRACTICE, title = "P1", status = WorkStatus.READY_TO_DEFEND),
+            WorkItem(id = 5, type = WorkType.OTHER, title = "O1", status = WorkStatus.SUBMITTED)
+        )
+        val stats = ProgressStats.fromWorks(works)
+        assertEquals(2, stats.labTotal)
+        assertEquals(1, stats.courseworkTotal)
+        assertEquals(1, stats.practiceTotal)
+        assertEquals(1, stats.otherTotal)
     }
 }

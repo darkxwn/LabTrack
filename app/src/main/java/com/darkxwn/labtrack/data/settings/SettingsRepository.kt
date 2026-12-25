@@ -17,6 +17,7 @@ import com.darkxwn.labtrack.domain.model.AppThemeMode
 import com.darkxwn.labtrack.domain.model.BaseAccentColor
 import com.darkxwn.labtrack.domain.model.BottomBarAnimationStyle
 import com.darkxwn.labtrack.domain.model.BottomBarStyle
+import com.darkxwn.labtrack.domain.model.CourseworkDisplayMode
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.FontScaleRange
 import com.darkxwn.labtrack.domain.model.LabTrackConstants
@@ -60,6 +61,7 @@ class SettingsRepository(private val context: Context) {
         val INCLUDE_PRE_RELEASES = booleanPreferencesKey("include_pre_releases")
         val PROGRESS_DEFENSE_DISPLAY_MODE = stringPreferencesKey("progress_defense_display_mode")
         val DISCIPLINE_PROGRESS_BAR_MODE = stringPreferencesKey("discipline_progress_bar_mode")
+        val COURSEWORK_DISPLAY_MODE = stringPreferencesKey("coursework_display_mode")
         val WEEK_PARITY_ANCHOR = stringPreferencesKey("week_parity_anchor")
         val WEEK_PARITY_ANCHOR_EPOCH_DAY = longPreferencesKey("week_parity_anchor_epoch_day")
         val CLASS_SCHEDULE_ENABLED = booleanPreferencesKey("class_schedule_enabled")
@@ -119,6 +121,7 @@ class SettingsRepository(private val context: Context) {
             includePreReleases = prefs[Keys.INCLUDE_PRE_RELEASES] ?: false,
             progressDefenseDisplayMode = ProgressDefenseDisplayMode.fromRaw(prefs[Keys.PROGRESS_DEFENSE_DISPLAY_MODE]),
             disciplineProgressBarMode = DisciplineProgressBarMode.fromRaw(prefs[Keys.DISCIPLINE_PROGRESS_BAR_MODE]),
+            courseworkDisplayMode = CourseworkDisplayMode.fromRaw(prefs[Keys.COURSEWORK_DISPLAY_MODE]),
             weekParityAnchor = WeekParity.binaryFromRaw(prefs[Keys.WEEK_PARITY_ANCHOR]),
             weekParityAnchorEpochDay = prefs[Keys.WEEK_PARITY_ANCHOR_EPOCH_DAY] ?: 0L,
             classScheduleEnabled = prefs[Keys.CLASS_SCHEDULE_ENABLED] ?: false,
@@ -282,6 +285,12 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDisciplineProgressBarMode(mode: DisciplineProgressBarMode) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.DISCIPLINE_PROGRESS_BAR_MODE] = mode.name
+        }
+    }
+
+    suspend fun setCourseworkDisplayMode(mode: CourseworkDisplayMode) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.COURSEWORK_DISPLAY_MODE] = mode.name
         }
     }
 
@@ -479,6 +488,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.INCLUDE_PRE_RELEASES] = imported.includePreReleases
             prefs[Keys.PROGRESS_DEFENSE_DISPLAY_MODE] = imported.progressDefenseDisplayMode.name
             prefs[Keys.DISCIPLINE_PROGRESS_BAR_MODE] = imported.disciplineProgressBarMode.name
+            prefs[Keys.COURSEWORK_DISPLAY_MODE] = imported.courseworkDisplayMode.name
             prefs[Keys.WEEK_PARITY_ANCHOR] = if (imported.weekParityAnchor == WeekParity.LOWER) {
                 WeekParity.LOWER.name
             } else {

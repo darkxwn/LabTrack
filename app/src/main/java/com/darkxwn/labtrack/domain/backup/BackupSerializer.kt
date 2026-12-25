@@ -8,6 +8,7 @@ import com.darkxwn.labtrack.domain.model.AppThemeMode
 import com.darkxwn.labtrack.domain.model.BaseAccentColor
 import com.darkxwn.labtrack.domain.model.BottomBarAnimationStyle
 import com.darkxwn.labtrack.domain.model.BottomBarStyle
+import com.darkxwn.labtrack.domain.model.CourseworkDisplayMode
 import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.FontScaleRange
@@ -98,6 +99,7 @@ data class SettingsBackupDto(
     val includePreReleases: Boolean? = null,
     val progressDefenseDisplayMode: String? = null,
     val disciplineProgressBarMode: String? = null,
+    val courseworkDisplayMode: String? = null,
     val weekParityAnchor: String? = null,
     val weekParityAnchorEpochDay: Long? = null,
     val classScheduleEnabled: Boolean? = null,
@@ -199,6 +201,7 @@ object BackupSerializer {
                 includePreReleases = settings.includePreReleases,
                 progressDefenseDisplayMode = settings.progressDefenseDisplayMode.name,
                 disciplineProgressBarMode = settings.disciplineProgressBarMode.name,
+                courseworkDisplayMode = settings.courseworkDisplayMode.name,
                 weekParityAnchor = settings.weekParityAnchor.name,
                 weekParityAnchorEpochDay = settings.weekParityAnchorEpochDay,
                 classScheduleEnabled = settings.classScheduleEnabled,
@@ -298,6 +301,7 @@ object BackupSerializer {
                 includePreReleases = s.includePreReleases ?: false,
                 progressDefenseDisplayMode = ProgressDefenseDisplayMode.fromRaw(s.progressDefenseDisplayMode),
                 disciplineProgressBarMode = DisciplineProgressBarMode.fromRaw(s.disciplineProgressBarMode),
+                courseworkDisplayMode = CourseworkDisplayMode.fromRaw(s.courseworkDisplayMode),
                 weekParityAnchor = WeekParity.binaryFromRaw(s.weekParityAnchor),
                 weekParityAnchorEpochDay = s.weekParityAnchorEpochDay ?: 0L,
                 classScheduleEnabled = s.classScheduleEnabled ?: false,

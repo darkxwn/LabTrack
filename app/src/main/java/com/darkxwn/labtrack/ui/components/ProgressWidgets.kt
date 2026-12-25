@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -98,26 +99,8 @@ fun OverallProgressWidgetCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Header pinned across the top of the card
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.home_progress_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (stats.total == 0) {
-                        Text(
-                            text = stringResource(R.string.home_progress_subtitle_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -129,14 +112,14 @@ fun OverallProgressWidgetCard(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.Bottom,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
                                 text = stringResource(R.string.status_submitted_label_widget),
-                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -145,7 +128,7 @@ fun OverallProgressWidgetCard(
                                 text = buildAnnotatedString {
                                     withStyle(
                                         SpanStyle(
-                                            fontSize = 23.sp,
+                                            fontSize = 26.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
@@ -154,7 +137,7 @@ fun OverallProgressWidgetCard(
                                     }
                                     withStyle(
                                         SpanStyle(
-                                            fontSize = 15.sp,
+                                            fontSize = 16.sp,
                                             fontWeight = FontWeight.Medium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                                         )
@@ -173,7 +156,7 @@ fun OverallProgressWidgetCard(
                             ) {
                                 Text(
                                     text = stringResource(R.string.status_ready_to_defend),
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -182,11 +165,19 @@ fun OverallProgressWidgetCard(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stats.readyToDefend.toString(),
-                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
                                     fontWeight = FontWeight.Bold,
                                     color = readyArcColor
                                 )
                             }
+                        }
+
+                        if (stats.total == 0) {
+                            Text(
+                                text = stringResource(R.string.home_progress_subtitle_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
 
@@ -277,6 +268,44 @@ fun OverallProgressWidgetCard(
                         )
                     }
                 }
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                )
+
+                // Category totals: Coursework, Labs, Practices, Other (2x2 grid for full readable labels)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CategoryTotalPill(
+                            label = stringResource(R.string.category_courseworks),
+                            count = stats.courseworkTotal,
+                            modifier = Modifier.weight(1f)
+                        )
+                        CategoryTotalPill(
+                            label = stringResource(R.string.category_labs),
+                            count = stats.labTotal,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CategoryTotalPill(
+                            label = stringResource(R.string.category_practices),
+                            count = stats.practiceTotal,
+                            modifier = Modifier.weight(1f)
+                        )
+                        CategoryTotalPill(
+                            label = stringResource(R.string.category_other),
+                            count = stats.otherTotal,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
 
@@ -302,6 +331,35 @@ fun OverallProgressWidgetCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CategoryTotalPill(
+    label: String,
+    count: Int,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (count > 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (count > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+        )
     }
 }
 

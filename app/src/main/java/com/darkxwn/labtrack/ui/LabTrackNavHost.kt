@@ -439,6 +439,7 @@ fun LabTrackAppScreen(
                                     sampleDiscipline = sampleDiscipline,
                                     onProgressDefenseModeChange = { viewModel.setProgressDefenseDisplayMode(it) },
                                     onDisciplineProgressBarModeChange = { viewModel.setDisciplineProgressBarMode(it) },
+                                    onCourseworkDisplayModeChange = { viewModel.setCourseworkDisplayMode(it) },
                                     onNavigateBack = { navController.popBackStack() }
                                 )
                             }

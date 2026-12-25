@@ -236,7 +236,8 @@ fun scheduleSlotText(
     language: AppLanguage,
     classScheduleEnabled: Boolean,
     classPairTimes: List<PairTimeSlot>,
-    fullDayName: Boolean = false
+    fullDayName: Boolean = false,
+    showPairTime: Boolean = true
 ): String {
     val day = if (fullDayName) {
         dayOfWeekFullLabel(slot.dayOfWeek, language)
@@ -247,7 +248,7 @@ fun scheduleSlotText(
     val base = if (fullDayName) "$day • $parity" else "$parity • $day"
     if (!classScheduleEnabled || slot.pairNumber == null) return base
     val pairSlot = classPairTimes.firstOrNull { it.number == slot.pairNumber }
-    val pairPart = if (pairSlot != null) {
+    val pairPart = if (showPairTime && pairSlot != null) {
         stringResource(R.string.schedule_pair_with_time, pairSlot.number, pairSlot.formatted())
     } else {
         stringResource(R.string.schedule_pair_short, slot.pairNumber)

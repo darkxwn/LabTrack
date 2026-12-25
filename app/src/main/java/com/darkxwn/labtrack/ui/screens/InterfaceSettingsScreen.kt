@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.darkxwn.labtrack.R
 import com.darkxwn.labtrack.domain.logic.ProgressStats
 import com.darkxwn.labtrack.domain.model.AppSettings
+import com.darkxwn.labtrack.domain.model.CourseworkDisplayMode
 import com.darkxwn.labtrack.domain.model.Discipline
 import com.darkxwn.labtrack.domain.model.DisciplineProgressBarMode
 import com.darkxwn.labtrack.domain.model.DisciplineWithWorks
@@ -39,6 +41,7 @@ fun InterfaceSettingsScreen(
     sampleDiscipline: DisciplineWithWorks? = null,
     onProgressDefenseModeChange: (ProgressDefenseDisplayMode) -> Unit,
     onDisciplineProgressBarModeChange: (DisciplineProgressBarMode) -> Unit,
+    onCourseworkDisplayModeChange: (CourseworkDisplayMode) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -47,7 +50,11 @@ fun InterfaceSettingsScreen(
         total = 10,
         submitted = 5,
         readyToDefend = 2,
-        notSubmitted = 3
+        notSubmitted = 3,
+        courseworkTotal = 1,
+        labTotal = 6,
+        practiceTotal = 2,
+        otherTotal = 1
     )
     val previewDisciplineCount = if (stats.total > 0) disciplineCount else 3
 
@@ -136,6 +143,7 @@ fun InterfaceSettingsScreen(
                 item = previewCardItem,
                 language = settings.language,
                 progressBarMode = settings.disciplineProgressBarMode,
+                courseworkDisplayMode = settings.courseworkDisplayMode,
                 classScheduleEnabled = settings.classScheduleEnabled,
                 classPairTimes = settings.classPairTimes,
                 onClick = {}
@@ -149,21 +157,44 @@ fun InterfaceSettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.interface_bar_mode_label),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.interface_bar_mode_label),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        LabTrackSegmentedControl(
+                            options = listOf(
+                                DisciplineProgressBarMode.STATUS_GROUPS to stringResource(R.string.bar_mode_status_groups),
+                                DisciplineProgressBarMode.PER_WORK to stringResource(R.string.bar_mode_per_work)
+                            ),
+                            selected = settings.disciplineProgressBarMode,
+                            onSelect = onDisciplineProgressBarModeChange
+                        )
+                    }
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
-                    LabTrackSegmentedControl(
-                        options = listOf(
-                            DisciplineProgressBarMode.STATUS_GROUPS to stringResource(R.string.bar_mode_status_groups),
-                            DisciplineProgressBarMode.PER_WORK to stringResource(R.string.bar_mode_per_work)
-                        ),
-                        selected = settings.disciplineProgressBarMode,
-                        onSelect = onDisciplineProgressBarModeChange
-                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.interface_coursework_mode_label),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        LabTrackSegmentedControl(
+                            options = listOf(
+                                CourseworkDisplayMode.NONE to stringResource(R.string.coursework_mode_none),
+                                CourseworkDisplayMode.CHIP to stringResource(R.string.coursework_mode_chip),
+                                CourseworkDisplayMode.PROGRESS_BAR to stringResource(R.string.coursework_mode_bar)
+                            ),
+                            selected = settings.courseworkDisplayMode,
+                            onSelect = onCourseworkDisplayModeChange
+                        )
+                    }
                 }
             }
         }

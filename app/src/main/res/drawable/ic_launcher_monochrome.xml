@@ -4,31 +4,32 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Android 13+ themed/monochrome icon layer for dynamic system recoloring -->
-    <!-- Liquid fill -->
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M42.8,58 C47.5,55.6 52.5,60.4 58.2,58 C61.2,56.7 63.5,57.2 65.2,58.2 L70.4,69.6 C71.5,71.8 69.9,74.2 67.5,74.2 L40.5,74.2 C38.1,74.2 36.5,71.8 37.6,69.6 Z" />
-    <!-- Rising bubbles -->
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M51,48.5 A2.4,2.4 0 1,0 51,53.3 A2.4,2.4 0 1,0 51,48.5 Z" />
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M56.5,41.8 A1.7,1.7 0 1,0 56.5,45.2 A1.7,1.7 0 1,0 56.5,41.8 Z" />
-    <!-- Flask body outline -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M46,32 L46,44.5 L32.8,69.5 C30.8,73.3 33.5,78 37.8,78 L70.2,78 C74.5,78 77.2,73.3 75.2,69.5 L62,44.5 L62,32"
-        android:strokeColor="#FF000000"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="4.6" />
-    <!-- Flask top rim -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M42.5,31.5 L65.5,31.5"
-        android:strokeColor="#FF000000"
-        android:strokeLineCap="round"
-        android:strokeWidth="4.6" />
+    <!-- Pure solid #FF000000 monochrome layer (no strokes) for Android 13+ themed icon recoloring -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateY="-0.6">
+        <!-- Flask liquid fill -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M43.7,58.2 C48.2,56.0 52.8,60.4 58.2,58.2 C60.8,57.1 62.7,57.3 64.3,58.2 L70.6,70.6 C71.6,72.3 70.5,73.6 68.8,73.6 L39.2,73.6 C37.5,73.6 36.4,72.3 37.4,70.6 Z" />
+        <!-- Rising bubbles -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M51.2,48.3 C52.47,48.3 53.5,49.33 53.5,50.6 C53.5,51.87 52.47,52.9 51.2,52.9 C49.93,52.9 48.9,51.87 48.9,50.6 C48.9,49.33 49.93,48.3 51.2,48.3 Z" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M56.4,42.2 C57.28,42.2 58.0,42.92 58.0,43.8 C58.0,44.68 57.28,45.4 56.4,45.4 C55.52,45.4 54.8,44.68 54.8,43.8 C54.8,42.92 55.52,42.2 56.4,42.2 Z" />
+        <!-- Flask rim pill -->
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M42.3,29.0 L65.7,29.0 C67.0,29.0 68.0,30.0 68.0,31.3 C68.0,32.6 67.0,33.6 65.7,33.6 L42.3,33.6 C41.0,33.6 40.0,32.6 40.0,31.3 C40.0,30.0 41.0,29.0 42.3,29.0 Z" />
+        <!-- Flask hollow body via evenOdd subtraction -->
+        <path
+            android:fillColor="#FF000000"
+            android:fillType="evenOdd"
+            android:pathData="M44.0,33.4 L44.0,44.2 L30.5,69.8 C28.0,74.5 31.4,80.2 36.8,80.2 L71.2,80.2 C76.6,80.2 80.0,74.5 77.5,69.8 L64.0,44.2 L64.0,33.4 Z M48.2,33.4 L59.8,33.4 L59.8,45.2 L73.6,71.2 C74.8,73.5 73.2,76.0 70.7,76.0 L37.3,76.0 C34.8,76.0 33.2,73.5 34.4,71.2 L48.2,45.2 Z" />
+    </group>
 </vector>

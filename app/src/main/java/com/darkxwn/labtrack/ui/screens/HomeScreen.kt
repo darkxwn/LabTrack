@@ -108,14 +108,18 @@ fun HomeScreen(
         LocalDate.ofEpochDay(selectedDateEpochDay)
     }
 
+    val activeDisciplines = remember(uiState.disciplines) {
+        uiState.disciplines.filterNot { it.isAllDone }
+    }
+
     val selectedDayDisciplines = remember(
-        uiState.disciplines,
+        activeDisciplines,
         selectedDate,
         settings.weekParityAnchorEpochDay,
         settings.weekParityAnchor
     ) {
         val matching = WeekParityCalculator.disciplinesOnDate(
-            items = uiState.disciplines,
+            items = activeDisciplines,
             date = selectedDate,
             anchorEpochDay = settings.weekParityAnchorEpochDay,
             anchorParity = settings.weekParityAnchor
@@ -189,7 +193,7 @@ fun HomeScreen(
                 visibleMonth = visibleMonth,
                 today = today,
                 selectedDate = selectedDate,
-                disciplines = uiState.disciplines,
+                disciplines = activeDisciplines,
                 selectedDayDisciplines = selectedDayDisciplines,
                 anchorEpochDay = settings.weekParityAnchorEpochDay,
                 anchorParity = settings.weekParityAnchor,

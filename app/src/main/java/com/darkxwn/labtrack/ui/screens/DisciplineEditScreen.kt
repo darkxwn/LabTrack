@@ -122,7 +122,6 @@ fun DisciplineEditScreen(
     var showNoteField by remember { mutableStateOf(false) }
     val schedule = remember { mutableStateListOf<ScheduleSlot>() }
     var showNameError by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
 
     // Schedule builder state
     var pendingParity by remember { mutableStateOf(WeekParity.UPPER) }
@@ -156,17 +155,6 @@ fun DisciplineEditScreen(
         title = stringResource(if (isEditing) R.string.editor_discipline_title_edit else R.string.editor_discipline_title_new),
         liquidGlassLevel = liquidGlassLevel,
         onNavigateBack = onNavigateBack,
-        actions = {
-            if (isEditing) {
-                CircularGlassIconButton(
-                    icon = Icons.Rounded.Delete,
-                    liquidGlassLevel = liquidGlassLevel,
-                    onClick = { showDeleteDialog = true },
-                    contentDescription = stringResource(R.string.action_delete),
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
-        },
         bottomBar = {
             Button(
                 onClick = {
@@ -606,29 +594,6 @@ fun DisciplineEditScreen(
                 }
             }
         }
-    }
-
-    if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text(stringResource(R.string.dialog_delete_discipline_title)) },
-            text = { Text(stringResource(R.string.dialog_delete_discipline_body, name.ifBlank { "—" })) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteDialog = false
-                        onDelete(disciplineId)
-                    }
-                ) {
-                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
     }
 }
 
